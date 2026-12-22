@@ -13,7 +13,7 @@
   <a href="../../releases/latest"><img src="media/download.png" alt="Download Whisk" width="320"></a>
 </p>
 
-<p align="center"><b>Free · Windows</b> · in English and Portuguese</p>
+<p align="center"><b>Free · Windows · <a href="#-the-code">code you can check</a></b> · in English and Portuguese</p>
 <p align="center"><b>Before you clean:</b> temp files are deleted for good, they don't go to the Recycle Bin. It asks first. <a href="#-good-to-know">What it won't delete</a></p>
 <p align="center"><sub>Windows may show a blue "protected your PC" screen, because the installer has no paid signature yet.<br>Click <b>More info → Run anyway</b>, or <a href="#-is-it-safe">check the file first</a>.</sub></p>
 
@@ -62,6 +62,7 @@
 ## ✦ Is it safe?
 
 - **Who makes it:** [Neko_Kokutan](https://github.com/nekokokutan), part of [7ZONE](https://7zone.com.br).
+- **You can check it yourself.** The [source code](src) is right here.
 - **It only cleans two places:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. Nothing else on your PC gets deleted.
 - **It never asks for admin,** so it can't touch Windows' protected files.
 - **What it saves:** your settings, on your PC, in `%APPDATA%\Whisk`.
@@ -82,9 +83,32 @@
 
 O **Whisk** libera a memória que os programas abertos seguram sem usar, sem fechar nada, e apaga arquivos temporários com mais de um dia. **Atenção:** esses arquivos são apagados de vez, não vão para a Lixeira. Ele pergunta antes. Grátis, em português, para Windows 10 e 11.
 
+O código está aqui para você conferir se é seguro, já que o app tem login, e para sugerir melhorias no [Discord da 7ZONE](https://dc.7zone.com.br). **Não é permitido copiar para outros projetos, compartilhar nem vender.**
+
+Este é um projeto independente, feito por uma pessoa só. O app é grátis e não tem nada à venda dentro dele. Então, por favor, não copie nem revenda. Se você gosta, apoie quem faz: mande o link da página oficial, dê uma ideia ou só apareça no Discord para dar um oi.
+
 **[Baixar](../../releases/latest)**
 
 </details>
+
+## ✦ The code
+
+The code is here so you can check that it's safe, since the app has a login, and suggest improvements. **You can't copy it into other projects, share it or sell it.** The rules are in the [license](LICENSE). Got an idea for the code? Tell us on the [7ZONE Discord](https://dc.7zone.com.br).
+
+> This is an indie project, made by one person. The app is free and there's nothing to buy inside it. So please don't copy it or resell it. If you like it, support who makes it: share the official page, send an idea, or just say hi on Discord.
+
+The parts made by others keep their own licenses, listed in the [third-party notices](THIRD_PARTY_NOTICES.md).
+
+To run it on your own PC you need Windows and Node.js 24:
+
+```bash
+npm install
+npm start        # run the app
+npm test         # unit tests
+npm run dist     # build the Windows installer
+```
+
+An installer you build yourself won't be byte for byte the same as the one in the releases.
 
 ## ✦ Come say hi
 
