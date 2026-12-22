@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (beta) - 2026-12-21
+
+- Fixed: a "powerMonitor is not defined" box opened on its own every minute.
+- Fixed: "Update by itself" never worked in 1.0.0.
+- The message at the bottom no longer goes past the edge of the window.
+- The "Updated to" message always appears after an update.
+
 ## 1.0.0 (beta) - 2026-12-21
 
 First public version.
