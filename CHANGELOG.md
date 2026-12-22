@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 (beta) - 2026-12-22
+
+- The "Free memory" button got smarter: it takes what is idle, even forgotten browser tabs, and shows only what was still free after 1 minute.
+- Aggressive mode: frees much more and keeps freeing by itself while on. Off by default; turn it on in the Home screen.
+- Summary tab: how much was freed in the week, month and year, at what time and from which program. It stays on your PC only.
+- Home shows a graph of the memory in the last hours, and each program in the list has Free and Close buttons.
+- When a program stops responding, Whisk tells you and asks if you want to wait, close it or open it again. You can turn it off in Settings.
+- "Never touch", in Settings: choose programs Whisk never cleans. Games, recording, live streaming and rendering are already left out.
+
 ## 1.2.0 (beta) - 2026-12-22
 
 - Game mode: when a game opens in a large window, Whisk frees up memory by itself and stays quiet until the game closes. It comes turned off; turn it on in Settings.

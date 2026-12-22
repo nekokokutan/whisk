@@ -31,13 +31,17 @@
 
 <p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up. How much it frees depends on your PC.</sub></p>
 
-<p align="center"><b>✦ New in 1.2:</b> game mode frees memory when a game opens, then stays quiet until you close it. An optional <a href="#-is-it-safe">7ZONE account</a> keeps your settings when you change PCs.</p>
+<p align="center"><b>✦ New in 1.3:</b> an optional aggressive mode, a summary of how much was freed by week, month and year, and a notice when a program stops responding.</p>
 
 ## ✦ What it does
 
 - **Free memory.** One click asks Windows to take back memory your open programs are holding but not using right now. Nothing gets closed unless you ask for it (see below). It skips the program in front, the one you used just before it, and Windows' own.
 - **Cleanup.** Clears temp files that haven't changed in over a day, and empties the Recycle Bin. Two separate buttons, and both ask first.
-- **See who's using it.** The programs using the most memory right now, plus how full your Windows drive is.
+- **Aggressive mode.** Frees much more and keeps freeing by itself, every minute, while it's on. It leaves games, recordings, videos being exported and the program you're using alone. Off until you turn it on, and it asks first.
+- **Summary.** How much was freed this week, month or year, at what time and from which program. It only counts what was still free a minute later.
+- **Programs that stopped responding.** Whisk tells you and asks if you want to wait, close it or open it again. Nothing closes without your click. You can turn it off in **Settings**.
+- **Never touch.** Click the lock next to a program and Whisk leaves it alone.
+- **See who's using it.** The programs using the most memory right now, each with its own **Free** and **Close** buttons, a graph of the last hours, plus how full your Windows drive is.
 - **Close along.** Pick programs to close when you free memory, like a launcher you forgot open. It's the same as clicking their X, so they can still ask you to save. Off until you turn it on.
 - **Free automatically.** Turn it on and Whisk frees memory when it hits 85% (or 75, or 90), at most every 10 minutes. It waits while you're in a fullscreen game or video, and it never closes programs on its own. Off until you turn it on.
 - **Game mode.** When a game opens in a large window, Whisk frees memory by itself, then stays quiet until the game closes. Off until you turn it on in **Settings**.
@@ -65,9 +69,9 @@
 - **You can check it yourself.** The [source code](src) is right here.
 - **It only cleans two places:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. Nothing else on your PC gets deleted.
 - **It never asks for admin,** so it can't touch Windows' protected files.
-- **What it saves:** your settings, on your PC, in `%APPDATA%\Whisk`.
+- **What it saves:** your settings and the history shown in **Summary** (program names, how much was freed and when), on your PC, in `%APPDATA%\Whisk`.
 - **It goes online for updates,** and for your account if you want one. It reads a version list on GitHub and downloads new versions from GitHub. If you use **Send feedback**, it sends the message you wrote, with the app's name and version. No stats, no error reports.
-- **7ZONE account (optional).** Sign in with a code sent to your email, no password, and your settings and your **Close along** list are saved in your account. They're locked on your PC before they are uploaded, and not even we can read them. Save your recovery code: without it, or another signed-in PC, that copy can't be recovered, not even by us. What is on your PC stays there.
+- **7ZONE account (optional).** Sign in with a code sent to your email, no password, and your settings and your **Close along** and **Never touch** lists are saved in your account. They're locked on your PC before they are uploaded, and not even we can read them. Save your recovery code: without it, or another signed-in PC, that copy can't be recovered, not even by us. What is on your PC stays there.
 - **Updates are checked twice.** Whisk only opens an update if the version list has our signature and the file's SHA-256 (its fingerprint) matches. It updates itself while your PC is idle. Rather decide each time? Turn off **Update by itself** in **Settings**. What changed in each version is in the [changelog](CHANGELOG.md).
 - **It checks itself.** Every time Whisk opens, it checks its own code. If something changed it, it doesn't start.
 - **Your data:** what each app keeps, what goes online and how to delete it, in plain words, is in [Privacy](PRIVACY.md#whisk).
