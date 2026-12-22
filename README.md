@@ -18,8 +18,14 @@
 
 <br>
 
-<p align="center"><img src="media/home.png" alt="Whisk home: memory at 65% with a Free memory button, the Windows disk, and the programs using the most memory" width="82%"></p>
+<p align="center"><img src="media/whisk-free.gif" alt="Free memory, one click" width="100%"></p>
+<p align="center"><img src="media/whisk-cleanup.gif" alt="Clear old junk: it asks first, then cleans" width="100%"></p>
+
 <p align="center"><img src="media/highlights.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
+
+<p align="center"><img src="media/whisk-usage.gif" alt="See who's using it: the programs using the most memory" width="100%"></p>
+
+<p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up. How much it frees depends on your PC.</sub></p>
 
 ## ✦ What it does
 
@@ -28,12 +34,6 @@
 - **See who's using it.** The programs using the most memory right now, plus how full your Windows drive is.
 - **Close along.** Pick programs to close when you free memory, like a launcher you forgot open. It's the same as clicking their X, so they can still ask you to save. Off until you turn it on.
 - **Free automatically.** Turn it on and Whisk frees memory when it hits 85% (or 75, or 90), at most every 10 minutes. It waits while you're in a fullscreen game or video, and it never closes programs on its own. Off until you turn it on.
-
-<p>
-<img src="media/cleanup.png" width="49%" alt="Cleanup: old temporary files and the Recycle Bin, each with its own button">
-<img src="media/close.png" width="49%" alt="Close along, turned on, with two programs in the list">
-</p>
-<p align="center"><sub>The app's real interface, with sample data. <b>Close along</b> is on here so you can see it, but it starts off.</sub></p>
 
 ## ✦ Get started
 
