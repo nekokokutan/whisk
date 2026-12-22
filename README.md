@@ -2,11 +2,11 @@
 
 <h1 align="center">Whisk <sup><sub>beta</sub></sup></h1>
 
-<h3 align="center">PC feeling full? Whisk frees up memory and clears old junk.</h3>
+<h3 align="center">PC feeling full? Whisk frees up memory and clears temp files.</h3>
 
 <p align="center">
-  See what's eating your RAM, free it with one click, and throw out temp files you don't need anymore.<br>
-  <b>It never touches the program you're using.</b>
+  Open programs hold on to memory they aren't using. One click takes it back, and nothing closes.<br>
+  Another one deletes temp files older than a day. <b>It never touches the program you're using.</b>
 </p>
 
 <p align="center">
@@ -14,8 +14,8 @@
 </p>
 
 <p align="center"><b>Free · Windows</b> · in English and Portuguese</p>
-<p align="center"><b>✦ New in 1.2:</b> game mode frees memory when a game opens, then stays quiet until you close it. An optional <a href="#-is-it-safe">7ZONE account</a> keeps your settings when you change PCs.</p>
-<p align="center"><sub>Windows showed a warning? <a href="#-is-it-safe">It's not a virus, here's why</a>.</sub></p>
+<p align="center"><b>Before you clean:</b> temp files are deleted for good, they don't go to the Recycle Bin. It asks first. <a href="#-good-to-know">What it won't delete</a></p>
+<p align="center"><sub>Windows may show a blue "protected your PC" screen, because the installer has no paid signature yet.<br>Click <b>More info → Run anyway</b>, or <a href="#-is-it-safe">check the file first</a>.</sub></p>
 
 > [!IMPORTANT]
 > **Have version 1.0.0?** It can't update on its own. Click **Update** in the app once, or [download it again](../../releases/latest) and install over it. If an error box pops up along the way, just click **OK**. Your settings stay. From 1.0.1 on, it updates by itself.
@@ -23,13 +23,15 @@
 <br>
 
 <p align="center"><img src="media/whisk-free.gif" alt="Free memory, one click" width="100%"></p>
-<p align="center"><img src="media/whisk-cleanup.gif" alt="Clear old junk: it asks first, then cleans" width="100%"></p>
+<p align="center"><img src="media/whisk-cleanup.gif" alt="Clear temp files: it asks first, then cleans" width="100%"></p>
 
-<p align="center"><img src="media/highlights-110.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
+<p align="center"><img src="media/highlights-120.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
 
 <p align="center"><img src="media/whisk-usage.gif" alt="See who's using it: the programs using the most memory" width="100%"></p>
 
 <p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up. How much it frees depends on your PC.</sub></p>
+
+<p align="center"><b>✦ New in 1.2:</b> game mode frees memory when a game opens, then stays quiet until you close it. An optional <a href="#-is-it-safe">7ZONE account</a> keeps your settings when you change PCs.</p>
 
 ## ✦ What it does
 
@@ -73,6 +75,16 @@
 > **Windows may say this app could be a virus. It isn't.** The installer just doesn't have a paid Windows signature yet, so SmartScreen shows a blue "Windows protected your PC" screen.
 >
 > To open it, click **More info → Run anyway**. Want to check your file first? Its SHA-256 is next to the download on the [release page](../../releases/latest). In PowerShell, run `Get-FileHash` on the file and compare.
+
+<details>
+<summary><b>🇧🇷 Em português</b></summary>
+<br>
+
+O **Whisk** libera a memória que os programas abertos seguram sem usar, sem fechar nada, e apaga arquivos temporários com mais de um dia. **Atenção:** esses arquivos são apagados de vez, não vão para a Lixeira. Ele pergunta antes. Grátis, em português, para Windows 10 e 11.
+
+**[Baixar](../../releases/latest)**
+
+</details>
 
 ## ✦ Come say hi
 
