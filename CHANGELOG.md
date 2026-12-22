@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (beta) - 2026-12-22
+
+- "Open with Windows" shows the right state when it was changed in Task Manager.
+- The app code is now checked every time it opens: if it was changed, the app does not start.
+
 ## 1.0.1 (beta) - 2026-12-21
 
 - Fixed: a "powerMonitor is not defined" box opened on its own every minute.
