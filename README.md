@@ -23,7 +23,7 @@
 <br>
 
 <p align="center"><img src="media/whisk-free.gif" alt="Free memory, one click" width="100%"></p>
-<p align="center"><img src="media/whisk-cleanup.gif" alt="Clear temp files: it asks first, then cleans" width="100%"></p>
+<p align="center"><img src="media/whisk-cleanup-120.gif" alt="Clear temp files: it asks first, then cleans" width="100%"></p>
 
 <p align="center"><img src="media/highlights-120.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
 
