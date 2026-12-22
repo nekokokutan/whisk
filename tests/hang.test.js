@@ -1,0 +1,6 @@
+const test = require('node:test'), assert = require('node:assert/strict'), { follow } = require('../src/core/hang');
+const W = (path, load = 0, pid = 9) => ({ pid, born: '1', path: 'C:\\x\\' + path, load, hung: true });
+function run(w, secs, extra = {}) { let t = 0; const f = follow({ now: () => t }); let when = -1; for (; t <= secs * 1000; t += 4000) if (f.see([typeof w === 'function' ? w(t / 1000) : w]).stuck.length && when < 0) when = t / 1000; return { when, f, set: (v) => (t = v) }; }
+test('avisa uma vez, depois de um tempo parado', () => { assert.equal(run(W('bloco.exe'), 300).when, 20); const { f } = run(W('bloco.exe'), 40); assert.deepEqual(f.see([W('bloco.exe')]).stuck, []); assert.deepEqual(f.see([]).back, [9]); });
+test('travada curta não avisa', () => { const f = follow({ now: () => 0 }); f.see([W('a.exe')]); assert.deepEqual(f.see([]), { stuck: [], back: [] }); });
+test('trabalhando espera mais; render em andamento nunca avisa', () => { assert.equal(run(W('editor.exe', .9), 400).when, 180); assert.equal(run(W('AfterFX.exe', .5), 4000).when, -1); assert.ok(run((s) => W('AfterFX.exe', s < 400 ? .5 : 0), 900).when >= 516); assert.equal(run(W('steamapps\\common\\a\\jogo.exe'), 300).when, 60); });

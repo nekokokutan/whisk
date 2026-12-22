@@ -37,7 +37,7 @@ test('mesma versão ou mais velha: nada', async () => {
   manifest = entry({ version: '0.9.0' }); assert.equal(await up().check('whisk', '1.0.0'), null);
 });
 test('produto que não está no arquivo: nada', async () => { manifest = { outro: {} }; assert.equal(await up().check('whisk', '1.0.0'), null); });
-test('link de fora do GitHub do dono é recusado', async () => {
+test('link de fora do GitHub oficial é recusado', async () => {
   manifest = entry({ url: 'https://github.com/outra-pessoa/x/releases/download/v9/Whisk-Setup-9.9.9.exe' }); assert.equal(await up().check('whisk', '1.0.0'), null);
   manifest = entry({ url: 'https://exemplo.com/Tikko.exe' }); assert.equal(await up().check('whisk', '1.0.0'), null);
 });

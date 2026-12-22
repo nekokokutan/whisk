@@ -60,4 +60,6 @@ function follow({ foreground, big = bigWindow, list = windowsList, live = alive,
     },
   };
 }
-module.exports = { isGame, windowsList, bigWindow, alive, follow };
+let cache = null, cacheAt = -1e12;
+function known() { if (Date.now() - cacheAt > 60e3) { cacheAt = Date.now(); try { cache = windowsList(); } catch { /* keep the previous list */ } } return cache || new Set(); }
+module.exports = { known, isGame, windowsList, bigWindow, alive, follow };

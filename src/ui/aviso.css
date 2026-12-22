@@ -1,0 +1,20 @@
+/* Card for a program that stopped responding. Same surfaces and buttons as the app. */
+:root { color-scheme: dark; font: 400 13px/17px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; user-select: none; color: rgba(255,255,255,.93); }
+body { padding: 12px 16px 28px; }
+#card { border-radius: 20px; corner-shape: superellipse(1.4); background: rgba(38,37,40,.97); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 0 0 1px rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.36); padding: 14px; animation: in .42s cubic-bezier(.2,.9,.25,1); }
+#card.out { opacity: 0; transform: translateX(24px); transition: opacity .2s, transform .25s; }
+@keyframes in { from { opacity: 0; transform: translateX(48px); } }
+.top { display: flex; gap: 12px; align-items: center; }
+.ico { width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center; background: rgba(255,255,255,.1); font-weight: 600; }
+.ico img { width: 32px; height: 32px; }
+.top div { min-width: 0; }
+h1 { font-size: 14px; line-height: 19px; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+p { color: rgba(255,255,255,.66); margin-top: 2px; }
+.foot { display: flex; gap: 8px; margin-top: 14px; }
+button { font: inherit; color: inherit; border: 0; flex: 1 1 auto; padding: 0 12px; white-space: nowrap; height: 32px; border-radius: 16px; background: rgba(255,255,255,.1); }
+button:hover { background: rgba(255,255,255,.16); } button:active { background: rgba(255,255,255,.22); }
+button.red { color: #ff7a72; } button.main { background: var(--acc); color: var(--on-acc); font-weight: 600; } button.main:hover { background: var(--acc-hi); } button.main:active { background: var(--acc-lo); }
+@media (prefers-reduced-motion: reduce) { #card { animation: none; } #card.out { transition: none; } }
+.from { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; line-height: 16px; color: rgba(255,255,255,.62); } .from img { width: 16px; height: 16px; }

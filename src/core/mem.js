@@ -1,21 +1,16 @@
-// Memory: reads usage, lists the top programs and asks Windows to reclaim what programs are not using.
-// Uses only the official call (EmptyWorkingSet). Ends no process, needs no registry change or administrator.
+// Windows and programs: memory in use, names, open windows and asking a program to close. Freeing is in ram.js.
 let api = null;
 function load() {
   if (api) return api;
   const koffi = require('koffi'), v = koffi.load('version.dll'), k = koffi.load('kernel32.dll'), u = koffi.load('user32.dll'), d = koffi.load('dwmapi.dll');
   koffi.struct('WhiskMemStatus', { dwLength: 'uint32', dwMemoryLoad: 'uint32', ullTotalPhys: 'uint64', ullAvailPhys: 'uint64', ullTotalPageFile: 'uint64', ullAvailPageFile: 'uint64', ullTotalVirtual: 'uint64', ullAvailVirtual: 'uint64', ullAvailExtendedVirtual: 'uint64' });
-  koffi.struct('WhiskMemCounters', { cb: 'uint32', PageFaultCount: 'uint32', PeakWorkingSetSize: 'size_t', WorkingSetSize: 'size_t', QuotaPeakPagedPoolUsage: 'size_t', QuotaPagedPoolUsage: 'size_t', QuotaPeakNonPagedPoolUsage: 'size_t', QuotaNonPagedPoolUsage: 'size_t', PagefileUsage: 'size_t', PeakPagefileUsage: 'size_t' });
   const each = koffi.proto('bool __stdcall WhiskEnumProc(intptr_t hwnd, intptr_t lp)');
   return api = {
     koffi, each,
     infoSize: v.func('uint32 __stdcall GetFileVersionInfoSizeW(str16 path, _Out_ uint32 *zero)'), infoRead: v.func('bool __stdcall GetFileVersionInfoW(str16 path, uint32 zero, uint32 size, _Out_ uint8 *data)'),
     status: k.func('bool __stdcall GlobalMemoryStatusEx(_Inout_ WhiskMemStatus *s)'),
-    pids: k.func('bool __stdcall K32EnumProcesses(_Out_ uint32 *pids, uint32 cb, _Out_ uint32 *needed)'),
     open: k.func('intptr_t __stdcall OpenProcess(uint32 access, bool inherit, uint32 pid)'),
     close: k.func('bool __stdcall CloseHandle(intptr_t h)'),
-    info: k.func('bool __stdcall K32GetProcessMemoryInfo(intptr_t h, _Out_ WhiskMemCounters *c, uint32 cb)'),
-    empty: k.func('bool __stdcall K32EmptyWorkingSet(intptr_t h)'),
     full: k.func('bool __stdcall QueryFullProcessImageNameW(intptr_t h, uint32 flags, _Out_ uint16 *name, _Inout_ uint32 *size)'),
     fg: u.func('intptr_t __stdcall GetForegroundWindow()'),
     pidOf: u.func('uint32 __stdcall GetWindowThreadProcessId(intptr_t hwnd, _Out_ uint32 *pid)'),
@@ -54,51 +49,17 @@ function usage() {
   const total = Number(s.ullTotalPhys), avail = Number(s.ullAvailPhys);
   return { total, avail, used: total - avail, pct: Math.round(((total - avail) / total) * 100) };
 }
-function allPids() {
-  const a = load(), buf = new Uint32Array(8192), need = [0];
-  if (!a.pids(buf, buf.byteLength, need)) return [];
-  return [...buf.subarray(0, need[0] / 4)].filter((p) => p > 4);
-}
 function foreground() {
   const a = load(), h = a.fg(); if (!h) return { pid: 0, path: '' };
   const p = [0]; a.pidOf(h, p); if (!p[0]) return { pid: 0, path: '' };
   const hp = a.open(0x1000, false, p[0]); if (!hp) return { pid: p[0], path: '' };
   try { return { hwnd: h, pid: p[0], path: pathOfHandle(a, hp) }; } finally { a.close(hp); }
 }
-// Top memory users, adding up the processes of each program: [{ path, name, bytes, count }]. The same name is one line, with the path that uses the most.
-function top(n = 8) {
-  const a = load(), by = new Map();
-  for (const pid of allPids()) {
-    const h = a.open(0x1000, false, pid); if (!h) continue; // system programs that Windows hides are left out
-    try {
-      const c = {}; if (!a.info(h, c, 72)) continue;
-      const p = pathOfHandle(a, h); if (!p) continue;
-      const k = idOf(p), e = by.get(k) || { path: p, name: nameOf(p), bytes: 0, count: 0 };
-      e.bytes += Number(c.WorkingSetSize); e.count++; by.set(k, e);
-    } finally { a.close(h); }
-  }
-  return merge([...by.values()]).slice(0, n);
-}
+// Same name, one line, with the path that uses the most.
 function merge(list) {
   const out = new Map();
   for (const x of [...list].sort((p, q) => q.bytes - p.bytes)) { const k = x.name.toLowerCase(), e = out.get(k); if (e) { e.bytes += x.bytes; e.count += x.count; } else out.set(k, { ...x }); }
   return [...out.values()].sort((p, q) => q.bytes - p.bytes);
-}
-// Asks each program to release idle memory. Skips Whisk and every process of the foreground program,
-// so the user's current work or game doesn't stutter.
-// only: restricts it to these pids (used by the tests). Returns { asked, skipped, spared }.
-function trim({ spare = [], only = null, self = [] } = {}) {
-  const a = load(), keep = new Set(spare.map(idOf).filter(Boolean)); let asked = 0, skipped = 0, spared = 0;
-  for (const pid of only || allPids()) {
-    if (pid === process.pid || self.includes(pid)) continue;
-    const h = a.open(0x1000 | 0x0100, false, pid); // query + set quota: the minimum for the call
-    if (!h) { skipped++; continue; }
-    try {
-      if (keep.size && keep.has(idOf(pathOfHandle(a, h)))) { spared++; continue; }
-      if (a.empty(h)) asked++; else skipped++;
-    } finally { a.close(h); }
-  }
-  return { asked, skipped, spared };
 }
 // Visible main windows with the program path: [{ hwnd, pid, path }]
 function windows() {
@@ -131,4 +92,11 @@ function askClose(list, { spare = [] } = {}) {
   for (const w of windows()) { const k = idOf(w.path); if (!want.has(k) || keep.has(k) || SYSTEM.test(w.path)) continue; if (a.post(w.hwnd, 0x0010, 0, 0)) done.add(want.get(k)); }
   return [...done];
 }
-module.exports = { nameOf, merge, front, usage, top, trim, foreground, openApps, askClose, windows, idOf, SYSTEM };
+// Does a protected program cover this one? The same file, the same name after an update moved it, or a helper inside its own folder.
+const COMMON = /^(javaw?|pythonw?|node|cmd|powershell|pwsh|rundll32|dllhost|mshta|msedgewebview2|update|launcher|game|app|main|start)\.exe$/, OWN = /\\(program files( \(x86\))?|appdata\\(local|roaming)(\\programs)?)\\(?!(temp|programs|microsoft|windowsapps|common files)\\)[^\\]+\\/;
+function covers(mine, p) {
+  const a = idOf(mine), b = idOf(p); if (!a || !b) return false; if (a === b) return true;
+  const exe = a.split('\\').pop(), dir = a.slice(0, -exe.length).replace(/\\(app-)?\d+(\.\d+)+[^\\]*\\$/, '\\');
+  return (exe === b.split('\\').pop() && !COMMON.test(exe)) || (OWN.test(dir) && b.startsWith(dir));
+}
+module.exports = { covers, nameOf, merge, front, usage, foreground, openApps, askClose, windows, idOf, SYSTEM };

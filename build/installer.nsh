@@ -308,10 +308,11 @@ FunctionEnd
 
 # Ends the processes that run from inside the program folder (except this installer).
 Function ${PFX}flKill
+  # Twice: a process ended before its parent may be started again in that instant and hold the file.
   System::Call 'kernel32::GetCurrentProcessId()i.r9'
   System::Call 'kernel32::SetEnvironmentVariable(t "APP7_DIR", t "$INSTDIR\")'
   System::Call 'kernel32::SetEnvironmentVariable(t "APP7_SELF", t "$9")'
-  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if ($$env:APP7_DIR.Length -lt 8 -or -not $$env:APP7_DIR.EndsWith('\')) { exit 2 }; Get-CimInstance Win32_Process | ? { $$_.ProcessId -ne [int]$$env:APP7_SELF -and (($$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$env:APP7_DIR, 'OrdinalIgnoreCase')) -or (-not $$_.ExecutablePath -and $$_.CommandLine -and $$_.CommandLine.TrimStart([char]34).StartsWith($$env:APP7_DIR, 'OrdinalIgnoreCase'))) } | % { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"`
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if ($$env:APP7_DIR.Length -lt 8 -or -not $$env:APP7_DIR.EndsWith('\')) { exit 2 }; 1..2 | % { Get-CimInstance Win32_Process | ? { $$_.ProcessId -ne [int]$$env:APP7_SELF -and (($$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$env:APP7_DIR, 'OrdinalIgnoreCase')) -or (-not $$_.ExecutablePath -and $$_.CommandLine -and $$_.CommandLine.TrimStart([char]34).StartsWith($$env:APP7_DIR, 'OrdinalIgnoreCase'))) } | % { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500 }"`
   Pop $R0                     ; sem PowerShell não encerra nada pelo nome (poderia ser outra cópia): pede para fechar
 FunctionEnd
 

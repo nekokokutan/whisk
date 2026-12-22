@@ -3,30 +3,6 @@ const { spawn } = require('child_process');
 const mem = require('../src/core/mem'), clean = require('../src/core/clean'), store = require('../src/core/store');
 
 test('lê o uso de memória', () => { const u = mem.usage(); assert.ok(u.total > 1e9 && u.avail > 0 && u.used > 0 && u.pct > 0 && u.pct <= 100); });
-test('lista quem mais ocupa, do maior para o menor', () => {
-  const t = mem.top(5); assert.ok(t.length >= 3);
-  for (let i = 1; i < t.length; i++) assert.ok(t[i - 1].bytes >= t[i].bytes);
-  assert.ok(t.every((x) => /\.exe$/i.test(x.path) && x.name && x.count >= 1));
-});
-test('liberar memória num processo de teste: o uso dele cai e ele continua vivo', async () => {
-  const kid = spawn(process.execPath, ['-e', 'const a=[];for(let i=0;i<60;i++)a.push(Buffer.alloc(1e6,1));setInterval(()=>{},1000)'], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 1200));
-  const of = () => mem.top(500).find((x) => mem.idOf(x.path) === mem.idOf(process.execPath));
-  try {
-    const r = mem.trim({ only: [kid.pid] });
-    assert.deepEqual(r, { asked: 1, skipped: 0, spared: 0 });
-    assert.equal(kid.exitCode, null);
-    assert.ok(of());
-  } finally { kid.kill(); }
-});
-test('poupa o programa pedido e nunca mexe no próprio Whisk', async () => {
-  const kid = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 600));
-  try {
-    assert.deepEqual(mem.trim({ only: [kid.pid], spare: [process.execPath.toUpperCase()] }), { asked: 0, skipped: 0, spared: 1 });
-    assert.deepEqual(mem.trim({ only: [process.pid] }), { asked: 0, skipped: 0, spared: 0 });
-  } finally { kid.kill(); }
-});
 test('fechar junto: lista vazia não fecha nada', () => { assert.deepEqual(mem.askClose([]), []); });
 
 function fake() {

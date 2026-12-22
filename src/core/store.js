@@ -2,8 +2,8 @@
 const fs = require('fs'), path = require('path');
 
 const DEFAULTS = () => ({
-  // auto, closeOn and game are off by default: nothing runs unless the user asks.
-  config: { lang: '', autoStart: false, auto: false, autoAt: 85, closeOn: false, game: false, closeList: [], skipped: '', autoUpdate: true, quietBack: false, news: '', seenTray: false },
+  // auto, strong, closeOn and game are off by default: nothing is freed or closed unless the user asks. hang only tells.
+  config: { lang: '', autoStart: false, auto: false, autoAt: 85, strong: false, never: [], hang: true, closeOn: false, game: false, closeList: [], skipped: '', autoUpdate: true, quietBack: false, news: '', seenTray: false },
   lastClean: null, // last cleanup: { at, bytes }
   last: null, // last release: { at, freed }
 });
@@ -12,7 +12,7 @@ function load(file) {
   for (const f of [file, file + '.bak']) {
     try {
       const j = JSON.parse(fs.readFileSync(f, 'utf8')), c = { ...base.config, ...j.config };
-      c.closeList = (Array.isArray(c.closeList) ? c.closeList : []).filter((a) => a && typeof a.path === 'string' && typeof a.name === 'string').slice(0, 30);
+      for (const k of ['closeList', 'never']) c[k] = (Array.isArray(c[k]) ? c[k] : []).filter((a) => a && typeof a.path === 'string' && typeof a.name === 'string').slice(0, 30);
       return { config: c, last: j.last && typeof j.last.freed === 'number' ? j.last : null, lastClean: j.lastClean && typeof j.lastClean.bytes === 'number' ? j.lastClean : null };
     } catch { /* try the backup; without one, start empty */ }
   }
