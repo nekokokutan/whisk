@@ -14,7 +14,7 @@
 </p>
 
 <p align="center"><b>Free · Windows</b> · in English and Portuguese</p>
-<p align="center"><b>✦ New in 1.1:</b> an optional <a href="#-is-it-safe">7ZONE account</a> keeps your settings when you change PCs.</p>
+<p align="center"><b>✦ New in 1.2:</b> game mode frees memory when a game opens, then stays quiet until you close it. An optional <a href="#-is-it-safe">7ZONE account</a> keeps your settings when you change PCs.</p>
 <p align="center"><sub>Windows showed a warning? <a href="#-is-it-safe">It's not a virus, here's why</a>.</sub></p>
 
 > [!IMPORTANT]
@@ -38,7 +38,7 @@
 - **See who's using it.** The programs using the most memory right now, plus how full your Windows drive is.
 - **Close along.** Pick programs to close when you free memory, like a launcher you forgot open. It's the same as clicking their X, so they can still ask you to save. Off until you turn it on.
 - **Free automatically.** Turn it on and Whisk frees memory when it hits 85% (or 75, or 90), at most every 10 minutes. It waits while you're in a fullscreen game or video, and it never closes programs on its own. Off until you turn it on.
-- **Game mode.** When a game opens, Whisk frees memory once and touches nothing else until it closes. Off until you turn it on in **Settings**.
+- **Game mode.** When a game opens in a large window, Whisk frees memory by itself, then stays quiet until the game closes. Off until you turn it on in **Settings**.
 
 ## ✦ Get started
 
