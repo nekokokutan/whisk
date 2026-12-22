@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="win">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Whisk</title>
+<link rel="stylesheet" href="cor.css">
+<link rel="stylesheet" href="whisk.css">
+</head>
+<body>
+<div id="amb"></div>
+<aside id="side">
+  <div id="brand"><img src="../../build/icon.png" alt="" draggable="false"><span>Whisk</span><i class="beta" hidden>beta</i></div>
+  <nav id="nav" aria-label="Seções"><i id="mark"></i></nav>
+  <button id="updPill" data-act="upOpen"></button>
+  <button id="np" data-act="go" data-page="memoria"></button>
+  <div id="conta"></div>
+</aside>
+<div id="main">
+  <header id="bar"></header>
+  <main id="form" tabindex="-1"><div id="page"></div></main>
+</div>
+<dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-body" class="sheet"></div></dialog>
+<dialog id="alert" role="alertdialog" aria-labelledby="alert-title"><div id="alert-body" class="sheet"></div></dialog>
+<div id="edge"></div>
+<div class="rz n" data-edge="n"></div><div class="rz s" data-edge="s"></div><div class="rz e" data-edge="e"></div><div class="rz w" data-edge="w"></div><div class="rz ne" data-edge="ne"></div><div class="rz nw" data-edge="nw"></div><div class="rz se" data-edge="se"></div><div class="rz sw" data-edge="sw"></div>
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script src="troca.js"></script>
+<script src="ui.js"></script>
+<script src="../conta/cliente/cartao.js"></script>
+<script src="../conta/cliente/canto.js"></script>
+<script src="../conta/cliente/feedback.js"></script>
+<script src="../conta/cliente/copia-ui.js"></script>
+<script src="dica.js"></script>
+</body>
+</html>

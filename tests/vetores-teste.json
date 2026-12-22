@@ -1,0 +1,103 @@
+{
+  "aviso": "Chave DESCARTAVEL so para teste. Nos apps, use as chaves de chaves-publicas.json.",
+  "chave_publica_teste": {
+    "t1": "zDN5eFQckXgFRg5XCbIBAdk52A9fh4EOnDt3QrTugoQ="
+  },
+  "mensagem_assinada_do_caso_1": "7zone-update-v1\nexemplo\n1.2.3\nhttps://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe\nabababababababababababababababababababababababababababababababab",
+  "casos": [
+    {
+      "nome": "valida",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "sig_key": "t1",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": true
+    },
+    {
+      "nome": "version adulterada",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.4",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "sig_key": "t1",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": false
+    },
+    {
+      "nome": "url adulterada",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Outro.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "sig_key": "t1",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": false
+    },
+    {
+      "nome": "sha256 adulterado",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe",
+        "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "sig_key": "t1",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": false
+    },
+    {
+      "nome": "sem sig",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab"
+      },
+      "aceitar": false
+    },
+    {
+      "nome": "sig_key desconhecido",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "sig_key": "zz",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": false
+    },
+    {
+      "nome": "entrada de outro produto",
+      "produto": "outro",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://github.com/nekokokutan/exemplo/releases/download/v1.2.3/Exemplo-1.2.3.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "sig_key": "t1",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": false
+    },
+    {
+      "nome": "url fora do github.com/nekokokutan (assinatura nem importa)",
+      "produto": "exemplo",
+      "entrada": {
+        "version": "1.2.3",
+        "url": "https://exemplo.com/x.exe",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "sig_key": "t1",
+        "sig": "0v/cGE1BXbvTDgr6xKBR77zdLktbp0y9j3FjDpe8SMT8Ok0kzAgyANN4P6ORxUHMwDRxLdA5ybU7PumIF29CAA=="
+      },
+      "aceitar": false
+    }
+  ]
+}

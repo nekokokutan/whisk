@@ -1,0 +1,2 @@
+/* Accent colors, the same as the icon. */
+:root { --acc: #d9dee8; --acc-hi: #eceff5; --acc-lo: #bcc3d0; --on-acc: #17191e; --tint: #e2e6ee; --ring: rgba(217,222,232,.7); --acc-rgb: 160,172,194; --knob: #17191e; }

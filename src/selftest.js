@@ -1,0 +1,195 @@
+// Runs only with WHISK_SHOT=<folder>: drives the real app in a hidden window, captures each screen and logs the checks.
+// TEST_NODE: a node.exe for the helper processes, since the packaged app cannot run as Node.
+// Memory release and "close together" only touch processes started by the test,
+// cleanup runs in a test folder and the real Recycle Bin is never emptied.
+const fs = require('fs'), path = require('path'), os = require('os');
+const { spawn } = require('child_process');
+module.exports = async function selftest({ autoUpdate, gameTest, iconOf, win, actions, data, dir, quit }) {
+  fs.mkdirSync(dir, { recursive: true });
+  if (!require('./escondido')()) { fs.writeFileSync(path.join(dir, 'resultado.json'), JSON.stringify({ ok: [], fail: ['RECUSADO: o teste não está numa área escondida'] })); return quit(); }
+  const out = { ok: [], fail: [] }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const check = (name, cond, extra = '') => { (cond ? out.ok : out.fail).push(name + (extra ? ` (${extra})` : '')); fs.writeFileSync(path.join(dir, 'parcial.json'), JSON.stringify(out, null, 1)); };
+  const js = (code) => win().webContents.executeJavaScript(code, true);
+  const shot = async (name) => { await wait(650); fs.writeFileSync(path.join(dir, name + '.png'), (await win().webContents.capturePage()).toPNG()); };
+  const click = (sel) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+  const kids = [];
+  try {
+    await new Promise((r) => (win().webContents.isLoading() ? win().webContents.once('did-finish-load', r) : r()));
+    win().showInactive(); await wait(600);
+    const d = data();
+    check('idioma inicial vem do Windows', ['pt', 'en'].includes(d.config.lang), d.config.lang);
+    await actions.set({ key: 'lang', value: 'pt' }); await wait(300);
+    check('de fábrica: nada automático, nada para fechar', d.config.auto === false && d.config.closeOn === false && d.config.closeList.length === 0);
+
+    // Memory
+    await actions.refresh(); await wait(1500);
+    const st = await actions.state();
+    check('lê a memória do PC', st.usage.total > 1e9 && st.usage.pct > 0 && st.usage.pct <= 100, `${st.usage.pct}%`);
+    check('lista quem mais usa, com ícone', st.top.length >= 3 && st.top.filter((x) => x.icon.startsWith('data:image/png')).length >= 2, st.top.map((x) => x.name).join(','));
+    check('tela Memória: porcentagem, medidor e botão', await js(`/^\\d+%$/.test(document.querySelector('#pct').textContent) && !!document.querySelector('#meter i') && document.querySelector('[data-act=free]').textContent === 'Liberar memória' && document.querySelectorAll('#page .card .row').length >= 3`));
+    check('Início: bloco do disco do Windows, com os números do disco', st.disk && st.disk.total > 1e9 && st.disk.pct > 0 && await js(`document.querySelectorAll('.duo .hero').length === 2 && /%$/.test(document.querySelector('#dpct').textContent) && document.querySelector('#bar h1').textContent === 'Início'`), JSON.stringify(st.disk));
+    check('os dois blocos têm a mesma altura', await js(`new Set([...document.querySelectorAll('.duo .hero')].map((e) => e.offsetHeight)).size === 1`));
+    { // tooltip: resting the mouse shows it, no native title, and holding doesn't trigger the button
+      const ev = (type, sel, extra = '{}') => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new PointerEvent('${type}', { bubbles: true, cancelable: true, button: 0, ...${extra} })); return 1; })()`);
+      await ev('pointermove', '[data-act=free]'); await wait(250); const cedo = await js(`document.querySelector('#tip').matches(':popover-open')`); await wait(500);
+      check('balão aparece com o mouse parado, não antes', !cedo && await js(`document.querySelector('#tip').matches(':popover-open') && /memória parada/.test(document.querySelector('#tip').textContent)`)); await shot('01b-balao');
+      await ev('pointermove', '#bar h1'); await wait(100); check('balão some ao sair', !(await js(`document.querySelector('#tip').matches(':popover-open')`)));
+      await ev('pointerdown', '[data-act=go][data-page=limpeza].btn'); await wait(600); await js(`(() => { const e = document.querySelector('[data-act=go][data-page=limpeza].btn'); e.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); e.click(); })()`); await wait(150);
+      check('segurar mostra o balão e não aciona o botão', await js(`document.querySelector('#tip').matches(':popover-open') && document.querySelector('#bar h1').textContent === 'Início'`));
+      await ev('pointermove', '#bar h1'); await wait(60);
+      check('todo balão tem texto nos dois idiomas e nenhum title nativo', await js(`Object.values(TIPS).every((x) => x.length === 2 && x.every((y) => y.length > 20 && y.length < 190)) && ![...document.querySelectorAll('[title]')].some((x) => !x.closest('#conta'))`));
+      await js(`document.querySelector('nav [data-page=ajustes]').click()`); await wait(200); await js(`document.querySelector('[data-key=closeOn], [data-key=auto]').focus()`); await actions.refresh(); await wait(200);
+      check('teclado não perde o lugar quando a tela atualiza', await js(`document.activeElement.dataset.key === 'auto'`)); await click('nav [data-page=memoria]'); await wait(200); }
+    { // Tab switch: drawn in the frame of the click, sliding marker, no queue on fast clicks, and frame rate under load
+      const P = ['memoria', 'limpeza', 'ajustes'];
+      const r = await js(`(async () => { const c = (p) => document.querySelector('nav [data-page=' + p + ']').click(), y = () => new DOMMatrix(getComputedStyle(document.querySelector('#mark')).transform).f, raf = () => new Promise(requestAnimationFrame), h = document.querySelector('#bar h1');
+        c('${P[2]}'); await new Promise((r) => setTimeout(r, 400)); const fim = y(), t0 = h.textContent; c('${P[0]}'); const ja = h.textContent !== t0, op = +getComputedStyle(document.querySelector('#page')).opacity; await raf(); await raf(); await raf(); const meio = y();
+        c('${P[1]}'); const vira = y(); await new Promise((r) => setTimeout(r, 400)); const alvo = document.querySelector('.tab.on').offsetTop;
+        return { ja, op, fim, meio, vira, para: y() === alvo, uma: document.querySelector('#page').getAnimations().length }; })()`);
+      check('guia nova aparece no quadro do clique e o marcador desliza sem pular', r.ja && r.op >= 0.35 && r.meio < r.fim && r.meio > 0 && Math.abs(r.vira - r.meio) < 12 && r.para && r.uma === 0, JSON.stringify(r));
+      const medir = () => js(`(async () => { const f = []; let l = performance.now(), on = true; const tick = (n) => { f.push(n - l); l = n; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); for (let i = 0; i < 24; i++) { document.querySelector('nav [data-page=' + ${JSON.stringify(P)}[i % 3] + ']').click(); await new Promise((r) => setTimeout(r, 120)); } on = false; f.shift(); f.sort((a, b) => a - b); return { quadros: f.length, meio: +f[f.length >> 1].toFixed(1), p95: +f[Math.floor(f.length * .95)].toFixed(1), pior: +f[f.length - 1].toFixed(1) }; })()`);
+      const livre = await medir(); const { spawn: sp } = require('child_process'), os2 = require('os');
+      const carga = Array.from({ length: Math.max(2, os2.cpus().length >> 1) }, () => { const c = sp(process.env.TEST_NODE || process.execPath, ['-e', 'const f=Date.now()+6000;while(Date.now()<f);'], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: 'ignore' }); try { os2.setPriority(c.pid, 10); } catch { /* continue */ } return c; });
+      await wait(600); const cheio = await medir(); carga.forEach((c) => c.kill());
+      check('troca de guia fluida, livre e com o PC ocupado', livre.p95 < 34 && cheio.p95 < 34 && cheio.pior < 100, JSON.stringify({ livre, cheio }));
+      await js(`document.querySelector('nav [data-page=${P[0]}]').click()`); await wait(400); }
+    await shot('01-memoria');
+    // Release: only on a process started by the test, which must stay alive.
+    const kid = spawn(process.env.TEST_NODE || process.execPath, ['-e', 'const a=[];for(let i=0;i<80;i++)a.push(Buffer.alloc(1e6,1));setInterval(()=>{},1000)'], { stdio: 'ignore', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }); kids.push(kid);
+    await wait(1500);
+    const r = await actions.free({ only: [kid.pid] }); await wait(400);
+    check('liberar: pede ao processo de teste e ele continua vivo', r && r.asked === 1 && kid.exitCode === null && r.closed.length === 0, JSON.stringify(r));
+    check('mostra o resultado da última vez', await js(`/^Última vez: /.test((document.querySelector('#last') || {}).textContent || '')`), await js(`(document.querySelector('#last') || {}).textContent`));
+    await shot('02-depois-de-liberar');
+
+    // Cleanup, in a test folder
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')), old = (Date.now() - 3 * 86400000) / 1000; process.env.WHISK_TEMP = temp;
+    fs.mkdirSync(path.join(temp, 'sub'));
+    // ctime can't be backdated: the core test covers the 1-day rule; this one covers the full UI path.
+    for (const [n, sz] of [['a.tmp', 2e6], ['sub/b.log', 1e6]]) { const f = path.join(temp, n); fs.writeFileSync(f, Buffer.alloc(sz, 1)); fs.utimesSync(f, old, old); }
+    await click('nav [data-page=limpeza]'); await wait(900);
+    const sc = { temp: await actions.scan(), bin: await actions.bin() }; await wait(300);
+    check('limpeza: arquivo criado agora não entra (regra de um dia)', sc.temp.files === 0 && await js(`document.querySelector('[data-act=cleanTemp]').disabled && document.querySelector('#tempS').textContent === 'Nada para limpar'`));
+    check('limpeza: mostra a lixeira sem mexer nela', sc.bin.items >= 0 && await js(`!!document.querySelector('#binS').textContent`), JSON.stringify(sc.bin));
+    await shot('03-limpeza');
+    if (sc.bin.items) { await click('[data-act=emptyBin]'); await wait(400); check('esvaziar pede confirmação, com foco em Cancelar', await js(`document.querySelector('#alert').open && document.activeElement.value === 'n'`)); await shot('04-confirmar-lixeira'); await click('#alert button[value=n]'); await wait(300); }
+    check('pasta de teste intacta', fs.existsSync(path.join(temp, 'a.tmp')) && fs.existsSync(path.join(temp, 'sub', 'b.log')));
+
+    // Responsiveness: switching tabs non-stop while a huge folder is read. Neither the app nor the UI may freeze.
+    { const big = fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')); process.env.WHISK_TEMP = big;
+      for (let i = 0; i < 150; i++) { const s = path.join(big, 'p' + i); fs.mkdirSync(s); for (let j = 0; j < 200; j++) fs.writeFileSync(path.join(s, j + '.tmp'), ''); if (i % 10 === 0) await wait(1); }
+      await click('nav [data-page=memoria]'); await wait(500);
+      let gap = 0, last = Date.now(); const iv = setInterval(() => { const n = Date.now(); gap = Math.max(gap, n - last); last = n; }, 10);
+      await js(`window.__g = 0; { let l = performance.now(); window.__iv = setInterval(() => { const n = performance.now(); window.__g = Math.max(window.__g, n - l); l = n; }, 10); } 0`);
+      let slow = 0; for (let i = 0; i < 40; i++) { const t = Date.now(); await click(`nav [data-page=${['limpeza', 'fechar', 'memoria', 'ajustes'][i % 4]}]`); slow = Math.max(slow, Date.now() - t); await wait(90); }
+      clearInterval(iv); const g = await js(`clearInterval(window.__iv); window.__g`);
+      check('trocar de guia 40 vezes com 30 mil arquivos: nunca trava', gap < 150 && g < 150 && slow < 150, `app ${gap} ms, tela ${Math.round(g)} ms, clique ${slow} ms`);
+      const t0 = Date.now(); await click('nav [data-page=limpeza]'); await wait(50); check('a guia abre na hora, com o que já se sabe', await js(`document.querySelector('#bar h1').textContent === 'Limpeza' && !!document.querySelector('#binS')`)); for (let i = 0; i < 300 && await js(`document.querySelector('#tempS').textContent`) !== 'Nada para limpar'; i++) await wait(50);
+      check('a conferência termina sozinha em segundo plano', await js(`document.querySelector('#tempS').textContent === 'Nada para limpar'`), `${Date.now() - t0} ms`);
+      fs.rmSync(big, { recursive: true, force: true }); process.env.WHISK_TEMP = temp; }
+
+    // Close together
+    await click('nav [data-page=fechar]'); await wait(400);
+    check('fechar junto: vem desligado e vazio, com convite', await js(`document.querySelector('.switch').getAttribute('aria-checked') === 'false' && !!document.querySelector('.empty .btn.main')`));
+    await shot('05-fechar-vazio');
+    await click('.empty .btn.main'); await wait(700);
+    check('folha de adicionar abre', await js(`document.querySelector('#sheet').open`)); await shot('06-adicionar'); await click('#sheet [data-act=close]'); await wait(300);
+    const CM = process.env.WHISK_COBAIA || path.join(__dirname, '..', 'tests', 'cobaia.exe'); // our own small program with a window, instead of a Windows one
+    await actions.closeAdd({ path: CM, name: 'Cobaia' });
+    let dup = false; try { await actions.closeAdd({ path: CM.toUpperCase() }); } catch { dup = true; } check('recusa repetido', dup);
+    let sys = false; try { await actions.closeAdd({ path: 'C:\\Windows\\explorer.exe' }); } catch { sys = true; } check('recusa programa do Windows', sys);
+    let bad = false; try { await actions.closeAdd({ path: 'C:\\x\\nota.txt' }); } catch { bad = true; } check('recusa o que não é programa', bad);
+    await wait(300); check('programa aparece na lista', await js(`document.querySelectorAll('#page .card .row').length === 2 && !!document.querySelector('[data-act=closeRemove]')`));
+    const cm = spawn(CM, [], { stdio: 'ignore' }); kids.push(cm); let gone = false; cm.on('exit', () => { gone = true; }); await wait(2500);
+    const r0 = await actions.free({ only: [kid.pid] }); await wait(600);
+    check('com a chave desligada, não fecha nada', !gone && r0.closed.length === 0);
+    await click('#page .switch'); await wait(400);
+    check('liga a chave', d.config.closeOn === true);
+    const rs = await actions.free({ only: [kid.pid] }); await wait(900);
+    check('programa em que a pessoa estava: não é fechado nem estando na lista', !gone && rs.closed.length === 0, JSON.stringify(rs.closed));
+    { const outra = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')), 'outra.exe'); fs.copyFileSync(CM, outra); kids.push(spawn(outra, [], { stdio: 'ignore' })); await wait(2500); } // the user is now "in" another program
+    await click('nav [data-page=memoria]'); await wait(400);
+    check('a tela avisa o que vai fechar antes de liberar', await js(`/Cobaia/.test((document.querySelector('#will') || {}).textContent || '')`));
+    await shot('07-memoria-avisa');
+    const r1 = await actions.free({ only: [kid.pid] }); await wait(1500);
+    check('com a chave ligada, pede para fechar o programa da lista (aberto pelo teste) e ele fecha', gone && r1.closed.join() === 'Cobaia', JSON.stringify(r1.closed));
+    await click('nav [data-page=fechar]'); await wait(300); await shot('08-fechar-lista');
+    await click('[data-act=closeRemove]'); await wait(400); check('tira da lista', d.config.closeList.length === 0);
+
+    // Settings
+    await click('nav [data-page=ajustes]'); await wait(400);
+    { // our other apps: icons load, this app is not listed, name in bold in the tooltip, and only links from our own list open
+      await js(`document.querySelector('.others').scrollIntoView({ block: 'center' })`); await wait(300);
+      const o = await js(`[...document.querySelectorAll('.others button')].map((b) => ({ id: b.dataset.id, ok: b.querySelector('img').naturalWidth > 0, l: b.getAttribute('aria-label') }))`);
+      check('outros apps: 8 ícones, sem o próprio app', o.length === 8 && o.every((x) => x.ok && x.l) && !o.some((x) => x.id === 'whisk'), JSON.stringify(o.map((x) => x.id)));
+      await js(`(() => { const e = document.querySelector('.others [data-id=flare]'), b = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: b.x + 9, clientY: b.y + 9 })); })()`); await wait(800);
+      check('outros apps: balão com nome e descrição', (await js(`document.querySelector('#tip.on b')?.textContent + '|' + document.querySelector('#tip').textContent`)).startsWith('Flare|FlareAvisa no PC')); await shot('07z-outros-apps');
+      const sh = require('electron').shell, was = sh.openExternal, urls = []; sh.openExternal = async (u) => { urls.push(u); }; await click('.others [data-id=flare]'); await wait(200); await actions.other({ id: 'https://exemplo.com' }); sh.openExternal = was;
+      check('outros apps: abre só o endereço da nossa lista', urls.join() === 'https://github.com/nekokokutan/flare', urls.join());
+      await js(`document.querySelector('#form').scrollTo(0, 0)`); await wait(200);
+    }
+    check('ajustes: automático desligado e sem o limite à vista', await js(`document.querySelector('[data-key=auto]').getAttribute('aria-checked') === 'false' && !document.querySelector('[data-change=autoAt]')`));
+    await click('[data-key=auto]'); await wait(400);
+    check('ligar o automático mostra o limite (85%)', d.config.auto === true && await js(`document.querySelector('[data-change=autoAt]').value === '85'`));
+    await actions.set({ key: 'autoAt', value: 42 }); check('limite estranho volta para 85', d.config.autoAt === 85);
+    let unk = false; try { await actions.set({ key: 'qualquer', value: 1 }); } catch { unk = true; } check('ajuste desconhecido é recusado', unk);
+    await shot('09-ajustes');
+    await click('[data-key=auto]'); await wait(300);
+    { // Game mode with a fake game: a window of a test program inside a folder named like a store. Only test processes are touched.
+      const mem = require('./core/mem'), real = mem.foreground, dirG = path.join(process.env.WHISK_DATA, 'steamapps', 'common', 'TESTE'), exe = path.join(dirG, 'JogoTESTE.exe'), W = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+      fs.mkdirSync(dirG, { recursive: true }); fs.copyFileSync(W, exe); const g = require('./core/game');
+      check('modo jogo vem desligado', d.config.game === false && await js(`document.querySelector('[data-key=game]').getAttribute('aria-checked') === 'false'`));
+      const kidG = spawn(exe, ['-NoProfile', '-Command', `Add-Type -A System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = 'TESTE jogo'; $f.StartPosition = 'Manual'; $f.SetBounds(0, 0, 1600, 900); $f.Show(); $f.Hide(); $f.Show(); $f.Activate(); [Windows.Forms.Application]::Run($f)`], { windowsHide: true, stdio: 'ignore' }); kids.push(kidG);
+      const mine = () => mem.windows().find((x) => x.pid === kidG.pid); for (let i = 0; i < 40 && !mine(); i++) await wait(250); await wait(500);
+      check('modo jogo: a janela do jogo de teste abriu', !!mine() && mine().path.toLowerCase() === exe.toLowerCase(), JSON.stringify(mine() || {}));
+      mem.foreground = () => ({ hwnd: mine().hwnd, pid: kidG.pid, path: exe }); const wasLast = JSON.stringify(d.last);
+      await gameTest([]); await gameTest([]); check('modo jogo desligado: nada acontece', JSON.stringify(d.last) === wasLast);
+      await click('nav [data-page=ajustes]'); await wait(300); await click('[data-key=game]'); await wait(400); check('liga o modo jogo', d.config.game === true); await shot('13-modo-jogo');
+      const big = g.bigWindow({ hwnd: mine().hwnd }); await gameTest([]); check('modo jogo: espera a segunda olhada', JSON.stringify(d.last) === wasLast); await gameTest([]); await wait(400);
+      check('modo jogo: libera uma vez quando o jogo abre', big && d.last && d.last.game === 'JogoTESTE' && !d.last.auto, JSON.stringify([big, d.last])); const at = d.last && d.last.at;
+      await click('nav [data-page=memoria]'); await wait(400); check('modo jogo: a tela diz qual jogo', await js(`document.querySelector('#game')?.textContent === 'Modo jogo ligado: JogoTESTE' && /ao abrir JogoTESTE/.test(document.querySelector('#last').textContent)`), await js(`(document.querySelector('#game')?.textContent || '') + ' / ' + (document.querySelector('#last')?.textContent || '')`)); await shot('14-jogo-aberto');
+      mem.foreground = () => ({ hwnd: 0, pid: 1, path: 'C:\\Windows\\notepad.exe' }); await gameTest([]); await gameTest([]); check('modo jogo: trocar de janela não repete nem desliga', d.last.at === at && await js(`!!document.querySelector('#game')`));
+      kidG.kill(); await wait(800); await gameTest([]); await wait(400); check('modo jogo: jogo fechou, volta ao normal', await js(`!document.querySelector('#game')`) && d.last.at === at);
+      mem.foreground = real; await actions.set({ key: 'game', value: false }); await gameTest(null); await click('nav [data-page=ajustes]'); await wait(300);
+      if (process.env.CONTA_DIR) for (const lang of ['pt', 'en']) { await actions.set({ key: 'lang', value: lang }); await wait(300); await click('#about [data-feedback]'); for (let i = 0; i < 20 && !(await js(`!!document.querySelector('.fb7[open]')`)); i++) await wait(100); await wait(500); check('feedback abre em ' + lang, await js(`(() => { const f = document.querySelector('.fb7'), r = f && f.getBoundingClientRect(); return !!f && f.open && getComputedStyle(f).opacity === '1' && r.width > 300 && r.height > 250 && f.querySelector('h3').textContent === '${lang === 'pt' ? 'Enviar feedback' : 'Send feedback'}'; })()`)); await shot('15-feedback-' + lang); await js(`document.querySelector('.fb7').close()`); await wait(200); }
+      await actions.set({ key: 'lang', value: 'pt' }); await wait(200);
+    }
+    check('cartão Sobre e Sair nos Ajustes', await js(`!!document.querySelector('#about') && !!document.querySelector('[data-act=quit]')`));
+    check('3 botões de janela, na ordem', (await js(`[...document.querySelectorAll('#bar .wb')].map((b) => b.dataset.act).join()`)) === 'winMin,winMax,winClose');
+    { const b = win().getBounds(); win().setBounds({ ...b, width: 700 + 48, height: 560 + 48 }); } await wait(500);
+    check('janela estreita: barra lateral só com ícones, sem rolagem horizontal', (await js(`document.querySelector('#side').offsetWidth`)) === 52 && await js(`document.querySelector('#form').scrollWidth <= document.querySelector('#form').clientWidth`));
+    await shot('10-estreita');
+    { const b = win().getBounds(); win().setBounds({ ...b, width: 960 + 48, height: 760 + 48 }); } await wait(500);
+    await click('#bar [data-act=winMax]'); await wait(600); check('maximiza', await js(`document.documentElement.classList.contains('max')`));
+    await click('#bar [data-act=winMax]'); await wait(600); check('restaura', win().getBounds().width === 960 + 48);
+    await click('#bar .wb.x'); await wait(500);
+    check('primeiro fechar explica a bandeja', (await js(`document.querySelector('#sheet').open && !!document.querySelector('[data-act=trayOk]')`)) && win().isVisible());
+    await shot('11-aviso-bandeja');
+    await click('[data-act=trayOk]'); await wait(500);
+    check('Entendi guarda na bandeja e não avisa de novo', !win().isVisible() && d.config.seenTray === true);
+    win().showInactive(); await wait(300);
+    { const b = win().getBounds(); win().setBounds({ ...b, width: 660 + 48, height: 520 + 48 }); await wait(400); await js(`toast('Teste do aviso'); 0`); await wait(600);
+      check('aviso de baixo fica inteiro dentro da janela', await js(`(() => { const t = document.querySelector('#toast').getBoundingClientRect(), w = document.body.getBoundingClientRect(); return t.bottom <= w.bottom - 8 && t.right <= w.right && t.left >= w.left; })()`)); await shot('aviso-pequena'); win().setBounds(b); await wait(400); }
+    { let e = ''; try { autoUpdate(); } catch (x) { e = String(x); } check('atualizar sozinho: a verificação de cada minuto roda sem erro', !e, e); }
+    await actions.set({ key: 'lang', value: 'en' }); await wait(300);
+    check('inglês', (await js(`document.querySelector('#bar h1').textContent`)) === 'Settings');
+    await click('nav [data-page=memoria]'); await shot('12-english');
+    check('inglês na tela de memória', await js(`document.querySelector('[data-act=free]').textContent === 'Free memory'`));
+    // "What's new" after an update, and the thank-you icon in the center
+    await js(`closeSheet(); document.activeElement.blur(); 0`); d.config.news = 'x'; await js(`S.news = ['Uma coisa <b>nova</b>', 'Outra']; showNews(); 0`); await wait(500);
+    check('o que mudou: abre com a lista, sem virar HTML, e só uma vez', await js(`document.querySelector('#sheet').open && document.querySelectorAll('#sheet .news li').length === 2 && !document.querySelector('#sheet .news li b') && ['OK', 'Done'].includes(document.querySelector('#sheet .foot .btn').textContent)`) && d.config.news === ''); await shot('novidades'); await js(`closeSheet(); 0`); await wait(300);
+    check('obrigado: ícone no centro', await js(`(() => { const x = document.createElement('dialog'); x.className = 'fb7'; x.innerHTML = '<div class="thanks"><svg viewBox="0 0 52 52"></svg><h3>a</h3></div>'; document.body.append(x); x.showModal(); const s = x.querySelector('svg').getBoundingClientRect(), b = x.getBoundingClientRect(), off = Math.abs(s.left + s.width / 2 - b.left - b.width / 2); x.remove(); return off < 2; })()`));
+    if (process.env.WHISK_PRINTS) { // page screenshots: sample numbers and programs only
+      win().webContents.send = () => {}; // the real state stops reaching the UI
+      const G = 1073741824, ex = JSON.parse(process.env.WHISK_PRINTS), top = []; for (const [name, p, count, gb] of ex) top.push({ name, path: p, count, bytes: gb * G, icon: await iconOf(p) });
+      for (const lang of ['en', 'pt']) for (const [pg, file] of [['memoria', 'home'], ['limpeza', 'cleanup'], ['fechar', 'close'], ['ajustes', 'settings']]) {
+        await js(`S = { ...S, updatedTo: '', update: null, usage: { total: ${32 * G}, avail: ${11.2 * G}, used: ${20.8 * G}, pct: 65 }, disk: { name: 'C:', total: ${476 * G}, used: ${305 * G}, pct: 64 }, top: ${JSON.stringify(top)}, closeList: ${JSON.stringify(top.slice(1, 3))}, last: { at: Date.now() - 720000, freed: ${3.4 * G} }, lastClean: { at: Date.now() - 86400000 * 2, bytes: ${1.8 * G} }, config: { ...S.config, lang: '${lang}', auto: true, closeOn: true } }; page = '${pg}'; render(); document.activeElement.blur(); 0`);
+        if (pg === 'limpeza') await js(`scanN++; scanR = { temp: { files: 1284, bytes: ${1.3 * G} }, bin: { items: 37, bytes: ${2.1 * G} } }; render(); 0`);
+        await shot(`print-${lang}-${file}`);
+      }
+    }
+  } catch (e) { out.fail.push('ERRO: ' + (e.stack || e)); }
+  for (const k of kids) { try { k.kill(); } catch { /* already exited */ } }
+  fs.writeFileSync(path.join(dir, 'resultado.json'), JSON.stringify(out, null, 1));
+  quit();
+};
