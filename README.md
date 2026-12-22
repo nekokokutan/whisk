@@ -1,5 +1,84 @@
-# Whisk
+<p align="center"><img src="media/icon.png" alt="" width="96"></p>
 
-Frees memory and cleans leftovers on Windows without touching your work. Free, in beta.
+<h1 align="center">Whisk <sup><sub>beta</sub></sup></h1>
 
-[Download the latest version](https://github.com/nekokokutan/whisk/releases/latest)
+<h3 align="center">PC feeling full? Whisk frees up memory and clears old junk.</h3>
+
+<p align="center">
+  See what's eating your RAM, free it with one click, and throw out temp files you don't need anymore.<br>
+  <b>It never touches the program you're using.</b>
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img src="media/download.png" alt="Download Whisk" width="320"></a>
+</p>
+
+<p align="center"><b>Free · Windows</b> · in English and Portuguese</p>
+<p align="center"><sub>Windows showed a warning? <a href="#-is-it-safe">It's not a virus, here's why</a>.</sub></p>
+
+<br>
+
+<p align="center"><img src="media/home.png" alt="Whisk home: memory at 65% with a Free memory button, the Windows disk, and the programs using the most memory" width="82%"></p>
+<p align="center"><img src="media/highlights.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
+
+## ✦ What it does
+
+- **Free memory.** One click asks Windows to take back memory your open programs are holding but not using right now. Nothing gets closed unless you ask for it (see below). It skips the program in front, the one you used just before it, and Windows' own.
+- **Cleanup.** Clears temp files that haven't changed in over a day, and empties the Recycle Bin. Two separate buttons, and both ask first.
+- **See who's using it.** The programs using the most memory right now, plus how full your Windows drive is.
+- **Close along.** Pick programs to close when you free memory, like a launcher you forgot open. It's the same as clicking their X, so they can still ask you to save. Off until you turn it on.
+- **Free automatically.** Turn it on and Whisk frees memory when it hits 85% (or 75, or 90), at most every 10 minutes. It waits while you're in a fullscreen game or video, and it never closes programs on its own. Off until you turn it on.
+
+<p>
+<img src="media/cleanup.png" width="49%" alt="Cleanup: old temporary files and the Recycle Bin, each with its own button">
+<img src="media/close.png" width="49%" alt="Close along, turned on, with two programs in the list">
+</p>
+<p align="center"><sub>The app's real interface, with sample data. <b>Close along</b> is on here so you can see it, but it comes off.</sub></p>
+
+## ✦ Get started
+
+1. Download the `.exe` from **[Releases](../../releases/latest)** and open it. Pick English or Portuguese, then install. No admin needed.
+2. Click **Free memory**. That's it.
+3. Want more? Look at **Cleanup** in the sidebar, or turn on **Free automatically** in **Settings**.
+
+**Need:** Windows 10 or 11 (64-bit).
+
+## ✦ Good to know
+
+- **It's not magic.** Programs take memory back when they need it, so a heavy one will fill it up again, and something you haven't touched in a while may take a moment to wake up. It helps most when lots of things are open. If your PC is always full, more RAM is the real fix.
+- **Temp files are deleted for good.** They don't go to the Recycle Bin. Emptying the Recycle Bin can't be undone either, and it covers all your drives.
+- **What it won't delete:** anything in use, anything changed in the last day, and work files that ended up in the temp folder (Word, Excel, PDF, Photoshop, After Effects, Premiere, Blender and others).
+- **Not sure what something does?** Rest the mouse on it, or hold the click, and a short note explains it.
+- **Something broke?** Open the installer again: it can also repair, do a clean install or uninstall.
+- **Uninstalling** keeps your settings unless you tick the box to delete them too.
+
+## ✦ Is it safe?
+
+- **Who makes it:** [Neko_Kokutan](https://github.com/nekokokutan), part of [7ZONE](https://7zone.com.br).
+- **It only cleans two places:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. Nothing else on your PC gets deleted.
+- **It never asks for admin,** so it can't touch Windows' protected files.
+- **What stays on your PC:** your settings, in `%APPDATA%\Whisk`.
+- **It goes online for one thing:** updates. It reads a version list on GitHub and downloads new versions from GitHub. No account, no stats, no error reports.
+- **Updates are checked twice.** Whisk only opens an update if the version list has our signature and the file's SHA-256 (its fingerprint) matches. It updates itself while your PC is idle. Rather decide each time? Turn off **Update by itself** in **Settings**. What changed in each version is in the [changelog](CHANGELOG.md).
+
+> [!CAUTION]
+> **Windows may say this app could be a virus. It isn't.** The installer just doesn't have a paid Windows signature yet, so SmartScreen shows a blue "Windows protected your PC" screen.
+>
+> To open it, click **More info → Run anyway**. Want to check your file first? Its SHA-256 is next to the download on the [release page](../../releases/latest). In PowerShell, run `Get-FileHash` on the file and compare.
+
+## ✦ Our other apps
+
+<p align="center">
+<a href="https://github.com/nekokokutan/rittomi"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/rittomi-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/rittomi-light.png" width="96" alt="Rittomi"></picture></a>
+<a href="https://github.com/nekokokutan/rittomi"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/rittomi-studio-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/rittomi-studio-light.png" width="96" alt="Rittomi Studio"></picture></a>
+<a href="https://github.com/nekokokutan/ae-plugins"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/ae-plugins-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/ae-plugins-light.png" width="96" alt="AE plug-ins"></picture></a>
+<a href="https://github.com/nekokokutan/nexus"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/nexus-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/nexus-light.png" width="96" alt="Nexus"></picture></a>
+<a href="https://github.com/nekokokutan/flare"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/vigia-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/vigia-light.png" width="96" alt="Flare"></picture></a>
+<a href="https://github.com/nekokokutan/nowbar"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/7-widget-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/7-widget-light.png" width="96" alt="Nowbar"></picture></a>
+<a href="https://github.com/nekokokutan/whisk"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/whisk-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/whisk-light.png" width="96" alt="Whisk"></picture></a>
+<a href="https://github.com/nekokokutan/flow"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/7zone-bot-dark.png"><img src="https://raw.githubusercontent.com/nekokokutan/nekokokutan/main/media/apps/7zone-bot-light.png" width="96" alt="Flow"></picture></a>
+</p>
+
+<br>
+
+<p align="center"><sub>Made by <a href="https://github.com/nekokokutan">Neko_Kokutan</a> · part of <a href="https://7zone.com.br">7ZONE</a></sub></p>
