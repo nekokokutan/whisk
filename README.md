@@ -60,6 +60,7 @@
 - **What stays on your PC:** your settings, in `%APPDATA%\Whisk`.
 - **It goes online for one thing:** updates. It reads a version list on GitHub and downloads new versions from GitHub. No account, no stats, no error reports.
 - **Updates are checked twice.** Whisk only opens an update if the version list has our signature and the file's SHA-256 (its fingerprint) matches. It updates itself while your PC is idle. Rather decide each time? Turn off **Update by itself** in **Settings**. What changed in each version is in the [changelog](CHANGELOG.md).
+- **Your data:** what each app keeps, what goes online and how to delete it, in plain words, is in [Privacy](PRIVACY.md#whisk).
 
 > [!CAUTION]
 > **Windows may say this app could be a virus. It isn't.** The installer just doesn't have a paid Windows signature yet, so SmartScreen shows a blue "Windows protected your PC" screen.
