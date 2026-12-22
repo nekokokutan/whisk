@@ -16,6 +16,9 @@
 <p align="center"><b>Free · Windows</b> · in English and Portuguese</p>
 <p align="center"><sub>Windows showed a warning? <a href="#-is-it-safe">It's not a virus, here's why</a>.</sub></p>
 
+> [!IMPORTANT]
+> **Have version 1.0.0?** It can't update on its own. Click **Update** in the app once, or [download it again](../../releases/latest) and install over it. If an error box pops up along the way, just click **OK**. Your settings stay. From 1.0.1 on, it updates by itself.
+
 <br>
 
 <p align="center"><img src="media/whisk-free.gif" alt="Free memory, one click" width="100%"></p>
