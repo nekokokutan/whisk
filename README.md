@@ -22,14 +22,16 @@
 
 <br>
 
-<p align="center"><img src="media/whisk-free.gif" alt="Free memory, one click" width="100%"></p>
+<p align="center"><img src="media/whisk-free-130.gif" alt="Free memory, then see what stays free a minute later" width="100%"></p>
+<p align="center"><img src="media/whisk-summary-130.gif" alt="Summary: how much was freed by week, month and year, and from which program" width="100%"></p>
 <p align="center"><img src="media/whisk-cleanup-120.gif" alt="Clear temp files: it asks first, then cleans" width="100%"></p>
 
 <p align="center"><img src="media/highlights-120.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
 
-<p align="center"><img src="media/whisk-usage.gif" alt="See who's using it: the programs using the most memory" width="100%"></p>
+<p align="center"><img src="media/whisk-hang-130.gif" alt="A program stopped responding: wait, close it or open it again" width="100%"></p>
+<p align="center"><img src="media/whisk-control-130.gif" alt="Lock a program so Whisk never touches it, and turn on aggressive mode only if you want" width="100%"></p>
 
-<p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up. How much it frees depends on your PC.</sub></p>
+<p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up, with the 1-minute wait cut short. How much it frees depends on your PC.</sub></p>
 
 <p align="center"><b>✦ New in 1.3:</b> an optional aggressive mode, a summary of how much was freed by week, month and year, and a notice when a program stops responding.</p>
 
