@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (beta) - 2026-12-22
+
+- 7ZONE account (optional): sign in with a code sent to your email. Your settings and your "Close along" list are saved in your account, locked before they leave your PC.
+- Without the account, nothing changes: everything stays on your PC.
+- Settings: a new row with our other apps.
+
 ## 1.0.2 (beta) - 2026-12-22
 
 - "Open with Windows" shows the right state when it was changed in Task Manager.

@@ -60,8 +60,9 @@
 - **Who makes it:** [Neko_Kokutan](https://github.com/nekokokutan), part of [7ZONE](https://7zone.com.br).
 - **It only cleans two places:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. Nothing else on your PC gets deleted.
 - **It never asks for admin,** so it can't touch Windows' protected files.
-- **What stays on your PC:** your settings, in `%APPDATA%\Whisk`.
-- **It goes online for one thing:** updates. It reads a version list on GitHub and downloads new versions from GitHub. No account, no stats, no error reports.
+- **What it saves:** your settings, on your PC, in `%APPDATA%\Whisk`.
+- **It goes online for updates,** and for your account if you want one. It reads a version list on GitHub and downloads new versions from GitHub. No stats, no error reports.
+- **7ZONE account (optional).** Sign in with a code sent to your email, no password, and your settings and your **Close along** list are saved in your account. They're locked on your PC before they are uploaded, and not even we can read them. Save your recovery code: without it, or another signed-in PC, that copy can't be recovered, not even by us. What is on your PC stays there.
 - **Updates are checked twice.** Whisk only opens an update if the version list has our signature and the file's SHA-256 (its fingerprint) matches. It updates itself while your PC is idle. Rather decide each time? Turn off **Update by itself** in **Settings**. What changed in each version is in the [changelog](CHANGELOG.md).
 - **It checks itself.** Every time Whisk opens, it checks its own code. If something changed it, it doesn't start.
 - **Your data:** what each app keeps, what goes online and how to delete it, in plain words, is in [Privacy](PRIVACY.md#whisk).
