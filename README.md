@@ -38,6 +38,7 @@
 - **See who's using it.** The programs using the most memory right now, plus how full your Windows drive is.
 - **Close along.** Pick programs to close when you free memory, like a launcher you forgot open. It's the same as clicking their X, so they can still ask you to save. Off until you turn it on.
 - **Free automatically.** Turn it on and Whisk frees memory when it hits 85% (or 75, or 90), at most every 10 minutes. It waits while you're in a fullscreen game or video, and it never closes programs on its own. Off until you turn it on.
+- **Game mode.** When a game opens, Whisk frees memory once and touches nothing else until it closes. Off until you turn it on in **Settings**.
 
 ## ✦ Get started
 
@@ -62,7 +63,7 @@
 - **It only cleans two places:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. Nothing else on your PC gets deleted.
 - **It never asks for admin,** so it can't touch Windows' protected files.
 - **What it saves:** your settings, on your PC, in `%APPDATA%\Whisk`.
-- **It goes online for updates,** and for your account if you want one. It reads a version list on GitHub and downloads new versions from GitHub. No stats, no error reports.
+- **It goes online for updates,** and for your account if you want one. It reads a version list on GitHub and downloads new versions from GitHub. If you use **Send feedback**, it sends the message you wrote, with the app's name and version. No stats, no error reports.
 - **7ZONE account (optional).** Sign in with a code sent to your email, no password, and your settings and your **Close along** list are saved in your account. They're locked on your PC before they are uploaded, and not even we can read them. Save your recovery code: without it, or another signed-in PC, that copy can't be recovered, not even by us. What is on your PC stays there.
 - **Updates are checked twice.** Whisk only opens an update if the version list has our signature and the file's SHA-256 (its fingerprint) matches. It updates itself while your PC is idle. Rather decide each time? Turn off **Update by itself** in **Settings**. What changed in each version is in the [changelog](CHANGELOG.md).
 - **It checks itself.** Every time Whisk opens, it checks its own code. If something changed it, it doesn't start.

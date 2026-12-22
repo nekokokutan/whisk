@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (beta) - 2026-12-22
+
+- Game mode: when a game opens in a large window, Whisk frees up memory by itself and stays quiet until the game closes. It comes turned off; turn it on in Settings.
+- "Using the most right now" shows the name of the program, like Google Chrome, and joins repeated lines.
+- "Send feedback" button in Settings: tell us an idea, a bug or something you liked without leaving the app.
+- New installer: one window to install, repair and uninstall, in English or Portuguese. If something goes wrong halfway, the previous version comes back.
+- After an update, the app shows what changed.
+
 ## 1.1.0 (beta) - 2026-12-22
 
 - 7ZONE account (optional): sign in with a code sent to your email. Your settings and your "Close along" list are saved in your account, locked before they leave your PC.
