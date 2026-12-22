@@ -14,6 +14,7 @@
 </p>
 
 <p align="center"><b>Free · Windows</b> · in English and Portuguese</p>
+<p align="center"><b>✦ New in 1.1:</b> an optional <a href="#-is-it-safe">7ZONE account</a> keeps your settings when you change PCs.</p>
 <p align="center"><sub>Windows showed a warning? <a href="#-is-it-safe">It's not a virus, here's why</a>.</sub></p>
 
 > [!IMPORTANT]
@@ -24,7 +25,7 @@
 <p align="center"><img src="media/whisk-free.gif" alt="Free memory, one click" width="100%"></p>
 <p align="center"><img src="media/whisk-cleanup.gif" alt="Clear old junk: it asks first, then cleans" width="100%"></p>
 
-<p align="center"><img src="media/highlights.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
+<p align="center"><img src="media/highlights-110.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
 
 <p align="center"><img src="media/whisk-usage.gif" alt="See who's using it: the programs using the most memory" width="100%"></p>
 
