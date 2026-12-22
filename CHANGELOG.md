@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0 (beta) - 2026-12-21
+
+First public version.
+
+- Home: memory and Windows disk side by side, with how much is in use, and the programs using the most memory right now.
+- Free memory: asks Windows to give back idle memory. No program is closed, and the program you were in is left alone. It helps when memory is almost full.
+- Cleanup: your user's temporary files untouched for more than a day (deleted for good, after you confirm) and the recycle bin (after you confirm). Anything recent, in use or that looks like your work stays.
+- Close along (off by default): programs you choose are closed the same way as clicking the X. Never by force.
+- Free automatically when memory fills up (off by default): at 75, 85 or 90%, at most every 10 minutes, never with a game or video in full screen, without closing programs.
+- Update by itself (on by default, can be turned off): only after the PC has been idle for 2 minutes, and only signed versions.
+- English and Portuguese. The installer asks on its first screen and does not need administrator rights. It can also repair, do a clean install and uninstall.
+- Explanations when you rest the mouse on something or hold the click.
+- Windows 10 and 11, 64-bit.
