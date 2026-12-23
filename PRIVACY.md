@@ -59,7 +59,8 @@ Every app here works without it. If you never sign in, nothing in this part is s
 
 - **On your PC:** your settings, your lists of programs to close together and to never touch, your last cleanup and a summary of what was freed: the name and folder of each program, how much and when, plus a graph of memory use in the last 24 hours. After about 13 months, the days are joined into totals per month. Since version 1.4, it also keeps a usage history by hour, for up to 1 year: average and peak use of the processor, video card and memory, and the highest temperatures. You can turn the history off or delete it in **PC health**. With game mode on, it also keeps the file name of the last game it freed memory for. Folder: `%APPDATA%\Whisk`.
 - **File search:** it only runs when you click. It reads names, sizes and dates in your folders, compares files of the same size to find copies, and looks at the Windows list of programs to find leftovers. None of it leaves your PC or is kept.
-- **What goes out:** only the update check. With the 7ZONE account, a locked copy of your settings and, since version 1.4, of your usage history goes to our server, and with Send feedback, your message goes too, both as explained above.
+- **Disk health and temperatures:** read from your PC's own parts. Whisk keeps which disk it already warned you about, under a scrambled code. The optional temperature reader, since version 1.5, is a small Windows service that only reads the processor and memory temperature. It sends nothing. You turn it on and remove it in **PC health**.
+- **What goes out:** the update check and, if you turn on the temperature reader, the download of the PawnIO driver from its official page on GitHub. With the 7ZONE account, a locked copy of your settings and, since version 1.4, of your usage history goes to our server, and with Send feedback, your message goes too, both as explained above.
 
 ### Tikko
 
@@ -154,7 +155,8 @@ Todos os apps daqui funcionam sem ela. Se você nunca entrar, nada desta parte �
 
 - **No seu PC:** seus ajustes, suas listas de programas para fechar junto e para nunca tocar, a última limpeza e um resumo do que foi liberado: o nome e a pasta de cada programa, quanto e quando, e um gráfico do uso de memória nas últimas 24 horas. Depois de uns 13 meses, os dias viram totais por mês. Desde a versão 1.4, ele também guarda um histórico de uso por hora, por até 1 ano: a média e o pico de uso do processador, da placa de vídeo e da memória, e as temperaturas mais altas. Dá para desligar ou apagar o histórico em **Saúde do PC**. Com o modo jogo ligado, ele guarda também o nome do arquivo do último jogo em que liberou memória. Pasta: `%APPDATA%\Whisk`.
 - **Busca de arquivos:** só roda quando você clica. Ela lê nomes, tamanhos e datas das suas pastas, compara arquivos do mesmo tamanho para achar cópias e consulta a lista de programas do Windows para achar sobras. Nada disso sai do PC nem fica guardado.
-- **O que sai:** só a consulta de atualização. Com a conta 7ZONE, uma cópia trancada dos seus ajustes e, desde a versão 1.4, do histórico de uso vai para o nosso servidor e, com o Enviar feedback, a sua mensagem também, como explicado acima.
+- **Saúde dos discos e temperaturas:** lidas das próprias peças do seu PC. O Whisk guarda de qual disco já avisou você, com um código embaralhado. O leitor de temperatura, opcional desde a versão 1.5, é um pequeno serviço do Windows que só lê a temperatura do processador e da memória. Ele não envia nada. Você liga e remove em **Saúde do PC**.
+- **O que sai:** a consulta de atualização e, se você ligar o leitor de temperatura, o download do driver PawnIO na página oficial dele no GitHub. Com a conta 7ZONE, uma cópia trancada dos seus ajustes e, desde a versão 1.4, do histórico de uso vai para o nosso servidor e, com o Enviar feedback, a sua mensagem também, como explicado acima.
 
 ### Tikko
 
