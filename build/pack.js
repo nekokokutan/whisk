@@ -6,8 +6,9 @@ const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src'), OUT = pat
 const TEST_FILES = ['selftest.js', 'escondido.js', 'setup/teste.js'];
 
 module.exports = async () => {
+  require('./leitor')();
   const tests = process.env.PACK_TESTS === '1';
-  fs.rmSync(path.join(ROOT, '.pack'), { recursive: true, force: true });
+  fs.rmSync(path.join(ROOT, '.pack', 'src'), { recursive: true, force: true });
   for (const rel of fs.readdirSync(SRC, { recursive: true }).map((x) => x.split(path.sep).join('/'))) {
     const from = path.join(SRC, rel), to = path.join(OUT, rel);
     if (!fs.statSync(from).isFile() || /\.bak/.test(rel) || (!tests && TEST_FILES.includes(rel))) continue;

@@ -1317,6 +1317,17 @@ SectionEnd
     !insertmacro FL_STEP "un." "remover"
   ${EndIf}
   ${IfNot} ${isUpdated}
+    ; The temperature reader is a service: Windows asks for permission to remove it. Refused, it stays, resting. Test builds never touch it.
+    ${If} "${PRODUCT_NAME}" == "Whisk"
+      SetRegView 64
+      ReadRegStr $R0 HKLM "SYSTEM\CurrentControlSet\Services\WhiskTemp" "ImagePath"
+      SetRegView lastused
+      ${If} $R0 != ""
+      ${AndIf} ${FileExists} "$INSTDIR\resources\leitor\WhiskTemp.exe"
+        ExecShellWait "runas" "$INSTDIR\resources\leitor\WhiskTemp.exe" "remover" SW_HIDE
+        ClearErrors
+      ${EndIf}
+    ${EndIf}
     Call un.flDropRun
     Call un.flDropCaches
     ${If} $fl_delData == 1

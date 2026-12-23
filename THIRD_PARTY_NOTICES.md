@@ -6,8 +6,13 @@ Whisk includes the components below. Each one keeps its own license, and nothing
 | --- | --- | --- |
 | koffi | 3.5.1 | MIT |
 | Electron | 45.8.2 | MIT |
+| PawnIO.Modules (AMDFamily17, IntelMSR, SmbusPIIX4, SmbusI801) | 0.2.12 | LGPL-2.1 |
 
 Electron includes Chromium, Node.js and other components. Their licenses are in `LICENSE.electron.txt` and `LICENSES.chromium.html`, next to the installed program.
+
+The optional temperature reader (`resources/leitor/WhiskTemp.exe`) carries the PawnIO modules above, signed and unchanged, by namazso and contributors. Their source is at https://github.com/namazso/PawnIO.Modules and their license is in `resources/leitor/licencas/COPYING`. You can rebuild the reader with other versions of them with `build/leitor.js`.
+
+The PawnIO driver is not part of Whisk. Only when you turn the reader on, Whisk downloads its official installer from https://github.com/namazso/PawnIO.Setup and runs it. The driver is under GPL-2.0-or-later with an exception for programs that talk to it only through its device interface; its source is at https://github.com/namazso/PawnIO.
 
 ## koffi
 

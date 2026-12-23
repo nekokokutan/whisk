@@ -102,12 +102,13 @@ function lhm() {
   }
   return lh.v || { cpu: -1, gpu: -1, mem: -1 };
 }
-// Once a minute: { cpu, gpu, mem }, each { c, limit, from } or null when this PC does not tell it.
-function temps() {
-  if (Date.now() - heatAt < 55e3) return heat; heatAt = Date.now();
-  const hw = hwinfo(), l = lhm(), one = (k, list) => { const x = list.find(([v]) => ok(v)); return x ? { c: x[0], limit: LIMIT[k], from: x[1] } : null; };
+// { cpu, gpu, mem }, each { c, limit, from } or null when this PC does not tell it. Our own reader comes first, at every reading; the other programs, once a minute.
+function temps(mine = null) {
+  const top = (t) => { if (!mine || !mine.live) return t; const o = { ...t }; for (const k of ['cpu', 'mem']) if (ok(mine[k])) o[k] = { c: mine[k], limit: LIMIT[k], from: 'whisk' }; return o; };
+  if (Date.now() - heatAt < 55e3) return top(heat); heatAt = Date.now();
+  const hw = hwinfo(), l = lhm(), x2 = require('./leitor').others(), one = (k, list) => { const x = list.find(([v]) => ok(v)); return x ? { c: x[0], limit: LIMIT[k], from: x[1] } : null; };
   let g = kmtTemp(), gf = 'windows'; if (!ok(g)) { g = nvmlTemp(); gf = 'nvml'; }
-  return (heat = { cpu: one('cpu', [[hw.cpu, 'hwinfo'], [l.cpu, 'lhm']]), gpu: one('gpu', [[g, gf], [hw.gpu, 'hwinfo'], [l.gpu, 'lhm']]), mem: one('mem', [[hw.mem, 'hwinfo'], [l.mem, 'lhm']]) });
+  return top(heat = { cpu: one('cpu', [[hw.cpu, 'hwinfo'], [l.cpu, 'lhm'], [x2.coretemp.cpu, 'coretemp'], [x2.afterburner.cpu, 'afterburner']]), gpu: one('gpu', [[g, gf], [hw.gpu, 'hwinfo'], [l.gpu, 'lhm']]), mem: one('mem', [[hw.mem, 'hwinfo'], [l.mem, 'lhm']]) });
 }
 // What identifies this PC even after a format: the number the maker wrote in the board, already scrambled. '' when the maker left it blank.
 function board(raw) {
@@ -123,5 +124,5 @@ function board(raw) {
 function machine() {
   try { const koffi = require('koffi'), f = koffi.load('kernel32.dll').func('uint32 __stdcall GetSystemFirmwareTable(uint32 p, uint32 id, _Out_ uint8 *b, uint32 n)'), n = f(0x52534D42, 0, null, 0); if (!n) return ''; const b = Buffer.alloc(n); f(0x52534D42, 0, b, n); return board(b); } catch { return ''; }
 }
-const read = () => ({ cpu: cpu(), gpu: gpu(), mem: Math.round(100 * (1 - os.freemem() / os.totalmem())), ssd: ssd(), temps: temps() });
+async function read() { const mine = await require('./leitor').own(); return { cpu: cpu(), gpu: gpu(), mem: Math.round(100 * (1 - os.freemem() / os.totalmem())), ssd: ssd(), temps: temps(mine), reader: { live: mine.live, driver: mine.driver, sticks: mine.sticks, bare: mine.bare, old: mine.old } }; }
 module.exports = { read, cpu, gpu, ssd, temps, busiest, board, machine, hwParse, hwinfo, lhmParse, kmtTemp, LIMIT };

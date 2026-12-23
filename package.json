@@ -1,7 +1,7 @@
 {
   "name": "whisk",
   "productName": "Whisk",
-  "version": "1.4.1",
+  "version": "1.5.1",
   "beta": true,
   "description": "Libera memória e limpa arquivos temporários, sem truques.",
   "author": "nekokokutan",
@@ -36,6 +36,20 @@
       "LICENSE",
       "LICENSE.pt-BR.md",
       "THIRD_PARTY_NOTICES.md"
+    ],
+    "extraResources": [
+      {
+        "from": ".pack/leitor",
+        "to": "leitor"
+      },
+      {
+        "from": "build/leitor/modulos",
+        "to": "leitor/licencas",
+        "filter": [
+          "COPYING",
+          "README.md"
+        ]
+      }
     ],
     "directories": {
       "output": "dist"

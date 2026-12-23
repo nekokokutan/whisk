@@ -18,7 +18,7 @@ const mem = require('./core/mem');
 const games = require('./core/game');
 const bg = require('./core/bg');
 const history = require('./core/history');
-const updater = require('./core/updater');
+const updater = require('./core/updater'), reader = require('./core/leitor');
 const { fullscreen } = require('./fullscreen');
 const notice = require('./aviso'), uso = require('./core/uso'), hotWatch = require('./core/quente'), { createIcons } = require('./conta/cliente/icones');
 
@@ -149,7 +149,18 @@ async function hotCheck(t, now = Date.now(), kind = 'ssd') {
 const heatTest = () => Object.fromEntries(String(process.env.WHISK_HEAT).split(',').map((x) => x.split(':')).map(([k, v]) => [k, +v > 0 ? { c: +v, limit: { cpu: 95, gpu: 90, mem: 85 }[k], from: 'teste' } : null])); // tests: "cpu:97,gpu:-1,mem:50"
 async function healthBeat() {
   if (!use || (!data.config.usage && !Object.values(HOT).some((k) => data.config[k]) && Date.now() > watching)) return;
-  try { const r = await quick.call('health'); if (TEST && process.env.WHISK_SSD) r.ssd = { c: +process.env.WHISK_SSD, limit: 70 }; if (TEST && process.env.WHISK_HEAT) r.temps = heatTest(); if (r.cpu < 0) setTimeout(healthBeat, 1200); useNow = { ...r, at: Date.now() }; if (data.config.usage) meter.add(r); hotCheck(r.ssd); for (const k of ['cpu', 'gpu', 'mem']) hotCheck(r.temps && r.temps[k], Date.now(), k); } catch (e) { log('uso:', e.message); }
+  try { const r = await quick.call('health'); if (TEST && process.env.WHISK_SSD) r.ssd = { c: +process.env.WHISK_SSD, limit: 70 }; if (TEST && process.env.WHISK_HEAT) r.temps = heatTest(); if (r.cpu < 0) setTimeout(healthBeat, 1200); if (TEST && process.env.WHISK_READER_SAYS) r.reader = JSON.parse(process.env.WHISK_READER_SAYS); useNow = { ...r, at: Date.now() }; if (data.config.usage) meter.add(r); hotCheck(r.ssd); for (const k of ['cpu', 'gpu', 'mem']) hotCheck(r.temps && r.temps[k], Date.now(), k); } catch (e) { log('uso:', e.message); }
+}
+let reading = '', readerErr = '', fakeReader = { on: false, driver: '' };
+const readerNow = () => ({ ...(TEST ? fakeReader : reader.state()), step: reading, error: readerErr, live: !!(useNow && useNow.reader && useNow.reader.live), ...(({ sticks = 0, bare = false, old = false }) => ({ sticks, bare, old }))((useNow && useNow.reader) || {}) });
+async function readerDo(what) {
+  if (reading) return null; reading = what === 'on' ? 'baixando' : 'permissao'; readerErr = ''; let out;
+  try {
+    if (TEST) { out = { r: process.env.WHISK_READER || 'ok' }; await new Promise((r) => setTimeout(r, 300)); if (out.r === 'ok') fakeReader = what === 'on' ? { on: true, driver: '2.2.0' } : { on: false, driver: '' }; }
+    else { const hwnd = win && !win.isDestroyed() ? Number(win.getNativeWindowHandle().readBigUInt64LE(0)) : 0, dir = path.join(app.getPath('temp'), 'Whisk-leitor'); out = what === 'on' ? await reader.on((i) => updater.download(i, () => {}, dir), hwnd, (s) => { reading = s; }) : await reader.off(hwnd); }
+  } catch (e) { out = { r: 'unknown', why: e.message }; }
+  reading = ''; if (!['ok', 'cancelled'].includes(out.r)) { readerErr = out.r; log('leitor:', what, out.r, out.why || ''); }
+  await healthBeat(); return out.r;
 }
 // Health of the disks: once an hour, or when the page opens. A disk getting worse is told once, when nothing covers the screen.
 let disksNow = null, disksAt = 0, disksBusy = false;
@@ -236,8 +247,11 @@ const actions = {
   usage: ({ pc, kind, at } = {}) => {
     if (!use) return null; watching = Date.now() + 25000; if (!useNow || Date.now() - useNow.at > 9000) healthBeat(); diskBeat(TEST ? 0 : 5 * 60e3);
     const id = Object.hasOwn(use.pcs, String(pc)) ? String(pc) : use.me;
-    return { ...uso.period(use, id, String(kind), String(at || '')), me: use.me, ask: use.loose ? uso.olds(use) : [], live: useNow, disks: disksNow, copy, pcs: Object.entries(use.pcs).filter(([k, p]) => k === use.me || Object.keys(p.days).length).map(([k, p]) => ({ id: k, name: p.name })) };
+    return { ...uso.period(use, id, String(kind), String(at || '')), me: use.me, ask: use.loose ? uso.olds(use) : [], live: useNow, reader: readerNow(), disks: disksNow, copy, pcs: Object.entries(use.pcs).filter(([k, p]) => k === use.me || Object.keys(p.days).length).map(([k, p]) => ({ id: k, name: p.name })) };
   },
+  // The optional reader of the processor's temperature. Tests never touch Windows: WHISK_READER holds what it would answer.
+  readerOn: async () => readerDo('on'),
+  readerOff: async () => readerDo('off'),
   usageMine: async ({ pc } = {}) => { if (!use || !use.loose) return false; uso.adopt(use, String(pc || '')); keepPast(); syncUse(); return true; },
   usageClear: async ({ pc } = {}) => { if (!use || !uso.clear(use, String(pc))) return false; if (String(pc) === use.me) { for (const id of Object.keys(past.apps)) if (pics) pics.drop(id); history.wipe(past); waiting.clear(); } keepPast(); await push(); syncUse(); return true; },
   summary: ({ kind, at } = {}) => { const r = history.period(past, String(kind), String(at || '')); return { ...r, apps: r.apps.map((a) => ({ ...a, icon: (a.path && iconNow(a.path)) || (pics ? pics.get(a.id) : '') })) }; },

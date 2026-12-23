@@ -22,6 +22,6 @@ test('LibreHardwareMonitor: the package or Tctl wins over single cores, memory b
   A.deepEqual(S.lhmParse([{ Identifier: '/intelcpu/0/temperature/1', Name: 'CPU Core #1', Value: 61 }, { Identifier: '/intelcpu/0/temperature/2', Name: 'CPU Core #2', Value: 66 }]), { cpu: 66, gpu: -1, mem: -1 }); A.deepEqual(S.lhmParse(null), { cpu: -1, gpu: -1, mem: -1 });
 });
 test('the temperatures say where they came from, and a common limit where the maker gives none', () => {
-  const t = S.temps(); for (const k of ['cpu', 'gpu', 'mem']) A.ok(t[k] === null || (t[k].c > 0 && t[k].c < 130 && t[k].limit === S.LIMIT[k] && ['windows', 'nvml', 'hwinfo', 'lhm'].includes(t[k].from)), k);
+  const t = S.temps(); for (const k of ['cpu', 'gpu', 'mem']) A.ok(t[k] === null || (t[k].c > 0 && t[k].c < 130 && t[k].limit === S.LIMIT[k] && ['windows', 'nvml', 'hwinfo', 'lhm', 'coretemp', 'afterburner'].includes(t[k].from)), k);
   A.deepEqual(S.LIMIT, { cpu: 95, gpu: 90, mem: 85 });
 });
