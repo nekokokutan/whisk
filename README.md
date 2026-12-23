@@ -6,7 +6,7 @@
 
 <p align="center">
   Open programs hold on to memory they aren't using. One click takes it back, and nothing closes.<br>
-  Another one deletes temp files older than a day. <b>It never touches the program you're using.</b>
+  Another one clears temp files nobody is using. <b>You see the list before anything is deleted.</b>
 </p>
 
 <p align="center">
@@ -33,13 +33,17 @@
 
 <p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up, with the 1-minute wait cut short. How much it frees depends on your PC.</sub></p>
 
-<p align="center"><b>✦ New in 1.3:</b> an optional aggressive mode, a summary of how much was freed by week, month and year, and a notice when a program stops responding.</p>
+<p align="center"><b>✦ New in 1.4:</b> a much deeper disk cleanup, a search for large files and copies, and a PC health tab with use, history and temperatures.</p>
 
 ## ✦ What it does
 
-- **Free memory.** One click asks Windows to take back memory your open programs are holding but not using right now. Nothing gets closed unless you ask for it (see below). It skips the program in front, the one you used just before it, and Windows' own.
-- **Cleanup.** Clears temp files that haven't changed in over a day, and empties the Recycle Bin. Two separate buttons, and both ask first.
-- **Aggressive mode.** Frees much more and keeps freeing by itself, every minute, while it's on. It leaves games, recordings, videos being exported and the program you're using alone. Off until you turn it on, and it asks first.
+- **Free memory.** One click asks Windows to take back memory your open programs are holding but not using right now. Nothing gets closed unless you ask for it (see below). It always skips Windows' own programs. It also skips the program in front and the one you used just before it, unless you turn on aggressive mode.
+- **Cleanup.** Looks inside every temp folder, shows you the list and clears what hasn't been used for 1 hour. Emptying the Recycle Bin is a separate button. Both ask first.
+- **Deeper cleanup.** An aggressive mode for the disk adds browser and program caches, thumbnails and error reports. Passwords, sign-ins and bookmarks stay. Off until you turn it on.
+- **Clean by itself.** Once a day, with the PC idle, it deletes temp files nobody used for 2 days. Off until you turn it on.
+- **Your files.** Finds large files, old downloads, copies and leftovers of uninstalled programs. Nothing is picked for you, and what you pick goes to the Recycle Bin.
+- **PC health.** Processor, video card and memory use, with up to 1 year of history, plus temperatures, including the SSD. Each part has its own notice when it gets too hot. Processor and memory temperatures only show with HWiNFO or LibreHardwareMonitor open.
+- **Aggressive mode.** Frees much more and keeps freeing by itself, every minute, while it's on. It leaves games, recordings and videos being exported alone. By itself, it also leaves the program you're using alone; the **Free memory** button takes that one too. Off until you turn it on, and it asks first.
 - **Summary.** How much was freed this week, month or year, at what time and from which program. It only counts what was still free a minute later.
 - **Programs that stopped responding.** Whisk tells you and asks if you want to wait, close it or open it again. Nothing closes without your click. You can turn it off in **Settings**.
 - **Never touch.** Click the lock next to a program and Whisk leaves it alone.
@@ -60,7 +64,7 @@
 
 - **It's not magic.** Programs take memory back when they need it, so a heavy one will fill it up again, and something you haven't touched in a while may take a moment to wake up. It helps most when lots of things are open. If your PC is always full, more RAM is the real fix.
 - **Temp files are deleted for good.** They don't go to the Recycle Bin. Emptying the Recycle Bin can't be undone either, and it covers all your drives.
-- **What it won't delete:** anything in use, anything changed in the last day, and work files that ended up in the temp folder (Word, Excel, PDF, Photoshop, After Effects, Premiere, Blender and others).
+- **What it won't delete from the temp folder:** anything in use, folders of open programs, anything used in the last hour (10 minutes in aggressive mode), and work files that ended up in the temp folder (Word, Excel, PDF, Photoshop, After Effects, Premiere, Blender and others).
 - **Not sure what something does?** Rest the mouse on it, or hold the click, and a short note explains it.
 - **Something broke?** Open the installer again: it can also repair, do a clean install or uninstall.
 - **Uninstalling** keeps your settings unless you tick the box to delete them too.
@@ -69,9 +73,9 @@
 
 - **Who makes it:** [Neko_Kokutan](https://github.com/nekokokutan), part of [7ZONE](https://7zone.com.br).
 - **You can check it yourself.** The [source code](src) is right here.
-- **It only cleans two places:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. Nothing else on your PC gets deleted.
-- **It never asks for admin,** so it can't touch Windows' protected files.
-- **What it saves:** your settings and the history shown in **Summary** (program names, how much was freed and when), on your PC, in `%APPDATA%\Whisk`.
+- **What it deletes for good:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. With the aggressive cleanup on, also the caches it shows in the list. Files you pick in **Your files** go to the Recycle Bin, so you can bring them back.
+- **It only asks for admin in one place:** the button that cleans the Windows cache, shown in aggressive mode. Windows asks you each time, and it doesn't touch files. Everything else runs without admin.
+- **What it saves:** your settings, the history shown in **Summary** (program names, how much was freed and when) and the one in **PC health** (use and temperatures by hour, for up to 1 year; you can turn it off or delete it), on your PC, in `%APPDATA%\Whisk`.
 - **It goes online for updates,** and for your account if you want one. It reads a version list on GitHub and downloads new versions from GitHub. If you use **Send feedback**, it sends the message you wrote, with the app's name and version. No stats, no error reports.
 - **7ZONE account (optional).** Sign in with a code sent to your email, no password, and your settings and your **Close along** and **Never touch** lists are saved in your account. They're locked on your PC before they are uploaded, and not even we can read them. Save your recovery code: without it, or another signed-in PC, that copy can't be recovered, not even by us. What is on your PC stays there.
 - **Updates are checked twice.** Whisk only opens an update if the version list has our signature and the file's SHA-256 (its fingerprint) matches. It updates itself while your PC is idle. Rather decide each time? Turn off **Update by itself** in **Settings**. What changed in each version is in the [changelog](CHANGELOG.md).
@@ -87,7 +91,7 @@
 <summary><b>🇧🇷 Em português</b></summary>
 <br>
 
-O **Whisk** libera a memória que os programas abertos seguram sem usar, sem fechar nada, e apaga arquivos temporários com mais de um dia. **Atenção:** esses arquivos são apagados de vez, não vão para a Lixeira. Ele pergunta antes. Grátis, em português, para Windows 10 e 11.
+O **Whisk** libera a memória que os programas abertos seguram sem usar, sem fechar nada, limpa arquivos temporários que ninguém está usando e mostra a saúde do PC. **Atenção:** os temporários são apagados de vez, não vão para a Lixeira. Ele mostra a lista e pergunta antes. Grátis, em português, para Windows 10 e 11.
 
 O código está aqui para você conferir se é seguro, já que o app tem login, e para sugerir melhorias no [Discord da 7ZONE](https://dc.7zone.com.br). **Não é permitido copiar para outros projetos, compartilhar nem vender.**
 

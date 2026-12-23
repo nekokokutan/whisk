@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 (beta) - 2026-12-23
+
+- Disk cleaning redone: Whisk now looks inside every subfolder of the temp folder. Before, one recent file made it skip a whole folder. The list always shows before anything is deleted.
+- Temp files unused for 1 hour can now be cleaned. Before, it was 1 day. Files in use, folders of open programs and work files stay.
+- Aggressive mode for the disk: temp files idle for 10 minutes, plus browser and program caches, thumbnails and error reports. Your passwords, sign-ins and bookmarks stay. Off by default.
+- Clean by itself: once a day, with the PC idle, deletes temp files nobody used for 2 days. Off by default; turn it on in the Cleanup tab.
+- Your files: finds large files, old downloads, copies and leftovers of uninstalled programs. You choose, and what you pick goes to the Recycle Bin.
+- PC health tab: processor, video card and memory use, with up to 1 year of history, and temperatures. Each part has its own notice when it gets too hot. Processor and memory temperatures only show with HWiNFO or LibreHardwareMonitor open.
+- Memory: with Aggressive on, the "Free memory" button also takes the program in use. Games, recordings, live streams and rendering are left out.
+- New button to clean the Windows cache, shown with Aggressive on. Windows asks for permission each time.
+- After updating, the app deletes the installer it downloaded.
+
 ## 1.3.0 (beta) - 2026-12-22
 
 - The "Free memory" button got smarter: it takes what is idle, even forgotten browser tabs, and shows only what was still free after 1 minute.
