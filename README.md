@@ -40,8 +40,9 @@
 - **Cleanup.** Looks inside every temp folder, shows you the list and clears what hasn't been used for 1 hour. Emptying the Recycle Bin is a separate button. Both ask first.
 - **Deeper cleanup.** An aggressive mode for the disk adds browser and program caches, thumbnails and error reports. Passwords, sign-ins and bookmarks stay. Off until you turn it on.
 - **Clean by itself.** Once a day, with the PC idle, it deletes temp files nobody used for 2 days. Off until you turn it on.
-- **Your files.** Finds large files, old downloads, copies and leftovers of uninstalled programs. Nothing is picked for you, and what you pick goes to the Recycle Bin.
+- **Your files.** Finds large files, old downloads, copies and leftovers of uninstalled programs. Each one shows its drive and folder. Nothing is picked for you, **Select all** always leaves one of each copy, and what you pick goes to the Recycle Bin.
 - **PC health.** Processor, video card and memory use, with up to 1 year of history, plus temperatures, including the SSD. Each part has its own notice when it gets too hot. Processor and memory temperatures only show with HWiNFO or LibreHardwareMonitor open.
+- **Disk health.** Good, Caution or Bad for each disk, with SSD life, hours of use and bad sectors, and a notice when one shows signs of failing. Disks connected by USB may not report it.
 - **Aggressive mode.** Frees much more and keeps freeing by itself, every minute, while it's on. It leaves games, recordings and videos being exported alone. By itself, it also leaves the program you're using alone; the **Free memory** button takes that one too. Off until you turn it on, and it asks first.
 - **Summary.** How much was freed this week, month or year, at what time and from which program. It only counts what was still free a minute later.
 - **Programs that stopped responding.** Whisk tells you and asks if you want to wait, close it or open it again. Nothing closes without your click. You can turn it off in **Settings**.

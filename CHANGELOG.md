@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1 (beta) - 2026-12-23
+
+- "Select all" in each list of Your files. With copies, one of each file always stays.
+- Your files shows the drive and the whole path of each file, with its folder standing out.
+- Disk health: Good, Caution or Bad, with SSD life, hours of use and bad sectors on hard disks. Disks connected by USB may not report it.
+- A notice when a disk shows signs of failing. You can turn it off in PC health.
+- Fixed: the temperature of SATA SSDs did not show.
+- Summary: the text now says the history also goes in the locked copy of your 7ZONE account.
+
 ## 1.4.0 (beta) - 2026-12-23
 
 - Disk cleaning redone: Whisk now looks inside every subfolder of the temp folder. Before, one recent file made it skip a whole folder. The list always shows before anything is deleted.
