@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('app', {
   onTick: (fn) => ipcRenderer.on('tick', (_e, s) => fn(s)),
   rz: (m) => ipcRenderer.send('rz', m),
   onAskClose: (fn) => ipcRenderer.on('ask-close', () => fn()),
+  onDisk: (fn) => ipcRenderer.on('disk-tick', (_e, t) => fn(t)),
   onIcon: (fn) => ipcRenderer.on('icon', (_e, i) => fn(i)),
   onPct: (fn) => ipcRenderer.on('update-pct', (_e, p) => fn(p)),
 });

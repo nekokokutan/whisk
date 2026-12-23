@@ -13,6 +13,11 @@ test('nunca toca: jogo, gravação, live, Windows, lista da pessoa e o próprio 
   const l = [P(1, 'jogo.exe'), P(2, 'obs64.exe'), P(3, 'Rittomi Studio.exe'), P(4, 'explorer.exe'), P(5, 'meu.exe'), P(6, 'whisk.exe'), P(7, 'steamapps\\common\\a\\outro.exe'), P(8, 'ocupado.exe', 100, .5), P(9, 'livre.exe')];
   for (const mode of ['normal', 'strong', 'beat']) assert.deepEqual(pids(l, { mode, game: 'c:\\X\\JOGO.exe', never: ['C:\\x\\MEU.EXE'], self: [6] }), [9], mode);
 });
+test('botão no agressivo: pega também o programa em uso e os ocupados; jogo, live, render e a lista ficam', () => {
+  const l = [P(1, 'editor.exe', 900, .4, true), P(2, 'obs64.exe', 900, .1), P(3, 'AfterFX.exe', 900, .5), P(4, 'jogo.exe', 900, .5), P(5, 'meu.exe', 900, 0), P(6, 'nav.exe', 30, .3)];
+  assert.deepEqual(pids(l, { mode: 'max', front: ['C:\\x\\editor.exe'], game: 'C:\\x\\jogo.exe', never: ['C:\\x\\meu.exe'] }), [1, 6]);
+});
+test('permissão do Windows: a resposta volta no código de saída', () => { const f = require('../src/core/fundo'); assert.deepEqual(f.read((f.OK | 6400) >>> 0), { ok: true, bytes: 6400 * 1048576 }); assert.equal(f.read(9).ok, false); assert.equal(f.read(0).ok, false); });
 test('render trabalhando fica; parado, pode', () => { assert.deepEqual(pids([P(1, 'AfterFX.exe', 900, 0), P(2, 'AfterFX.exe', 100, .4)], { mode: 'strong' }), []); assert.deepEqual(pids([P(1, 'AfterFX.exe', 900, 0)]), [1]); });
 test('programa em uso: só as partes paradas de quem tem várias', () => {
   const tabs = [P(1, 'nav.exe', 300, .1, true), P(2, 'nav.exe', 200, 0), P(3, 'nav.exe', 200, 0), P(4, 'nav.exe', 200, .002)], front = ['C:\\x\\nav.exe'];

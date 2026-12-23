@@ -72,4 +72,30 @@ function period(data, kind, at = '', now = new Date()) {
   return { kind, from, to, now: +s === +cur, prev: s > min ? dayKey(step(kind, s, -1)) : '', next: s < cur ? dayKey(step(kind, s, 1)) : '', bars: [...bars.values()], hours, kb: list.reduce((t, a) => t + a.kb, 0), n, disk, apps: list, whole,
     most: used.length ? used[0].h : -1, least: used.length > 2 ? used[used.length - 1].h : -1, all, since: data.since };
 }
-module.exports = { blank, load, save, add, addDisk, sample, today, prune, period, dayKey };
+// ---- copy in the account: one month at a time, only names. Of each number the largest stays, so sending or bringing twice never adds twice.
+// after: 'YYYY-MM-DD HH', only the days after that one (the account changed there).
+function monthOf(data, m, after = '') {
+  const days = {}, apps = {}; for (const [k, d] of Object.entries(data.days).sort()) if (k.startsWith(m) && k > after.slice(0, 10)) { days[k] = d; for (const c of d.h ? Object.values(d.h) : [d.a]) for (const id of Object.keys(c || {})) apps[id] = (data.apps[id] || { name: id }).name; }
+  return { days, apps: Object.fromEntries(Object.entries(apps).sort()) };
+}
+const most = (into, from) => { for (const [k, n] of Object.entries(from || {})) into[k] = Math.max(into[k] || 0, n); return into; };
+// clear: 'YYYY-MM-DD HH', the moment in which the person deleted everything.
+function joinMonth(data, got, clear = '') {
+  const g = clean({ v: 1, days: obj(got).days, apps: Object.fromEntries(Object.entries(obj(obj(got).apps)).map(([id, name]) => [id, { name, path: '' }])) });
+  for (const [k, d] of Object.entries(g.days)) {
+    if (clear && k < clear.slice(0, 10)) continue; if (clear && k === clear.slice(0, 10)) { if (!d.h) continue; for (const h of Object.keys(d.h)) if (+h <= +clear.slice(11)) delete d.h[h]; if (!Object.keys(d.h).length) continue; }
+    const o = data.days[k]; if (!o) { data.days[k] = d; continue; }
+    o.n = Math.max(o.n, d.n); o.disk = Math.max(o.disk, d.disk);
+    if (o.h && d.h) for (const [h, c] of Object.entries(d.h)) o.h[h] = most(o.h[h] || {}, c); else if (d.h) { const t = merged(d); if (dayKb(o) <= sumOf(t.a)) data.days[k] = d; } else if (!o.h) { most(o.a, d.a); most(o.t, d.t); }
+  }
+  for (const [id, a] of Object.entries(g.apps)) data.apps[id] ||= a; const f = Object.keys(data.days).sort()[0]; if (f && (!data.since || f < data.since)) data.since = f; return data;
+}
+const unite = (data, there, m, after, clear) => { const b = blank(); joinMonth(b, there, clear); joinMonth(b, monthOf(data, m, after), clear); return monthOf(b, m); };
+const wipe = (data) => Object.assign(data, blank());
+// Deleted from another PC: drops what was here up to that moment.
+function cut(data, clear) {
+  const day = clear.slice(0, 10), hour = +clear.slice(11), min = dateOf(day).setHours(hour + 1) / 60e3;
+  for (const k of Object.keys(data.days)) if (k < day) delete data.days[k]; else if (k === day) { const d = data.days[k]; for (const h of Object.keys(d.h || {})) if (+h <= hour) delete d.h[h]; d.n = Object.keys(d.h || {}).length; d.disk = 0; if (!d.n) delete data.days[k]; }
+  for (const k of Object.keys(data.months)) if (k <= day.slice(0, 7)) delete data.months[k]; data.marks = data.marks.filter((m) => m[0] >= min); data.since = Object.keys(data.days).sort()[0] || '';
+}
+module.exports = { cut, unite, monthOf, joinMonth, wipe, blank, load, save, add, addDisk, sample, today, prune, period, dayKey };

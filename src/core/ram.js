@@ -47,7 +47,7 @@ const HZ = ((os.cpus()[0] || {}).speed || 3000) * 1e6;
 const loadOf = (a, b, secs) => (a && a.born === b.born ? Math.max(0, b.cyc - a.cyc) / (HZ * Math.max(.05, secs)) : 1);
 
 // Which processes may give memory back. Pure, so every rule has a test.
-// list: [{ pid, path, priv, load, win }]. mode: normal (only what is idle), strong (everything that is not protected), beat (strong, by itself every few minutes).
+// list: [{ pid, path, priv, load, win }]. mode: normal (only what is idle), strong (everything that is not protected), max (the button in aggressive mode: also the program in use and busy ones), beat (strong, by itself every few minutes).
 function pick(list, { mode = 'normal', front = [], game = '', never = [], self = [], back = () => 0, recent = () => false, isGame = (p) => games.isGame(p, new Set()) } = {}) {
   const no = { has: (p) => never.some((n) => mem.covers(n, p)) }, fr = new Set(front.map(low).filter(Boolean)), g = low(game), group = new Map();
   for (const p of list) { const k = low(p.path), e = group.get(k) || { n: 0, load: 0 }; e.n++; e.load += p.load; group.set(k, e); }
@@ -55,8 +55,8 @@ function pick(list, { mode = 'normal', front = [], game = '', never = [], self =
   for (const p of list) {
     const k = low(p.path); if (!k || self.includes(p.pid)) continue;
     const e = group.get(k);
-    if (no.has(k) || k === g || RECORD.test(k) || SHELL.test(k) || isGame(p.path) || (RENDER.test(k) && e.load >= .02) || p.load >= .15) { kept.add(k); continue; }
-    if (fr.has(k)) { if (e.n < 4 || p.win || p.load >= .001) { kept.add(k); continue; } } // program in use: only its sleeping parts, such as background tabs
+    if (no.has(k) || k === g || RECORD.test(k) || SHELL.test(k) || isGame(p.path) || (RENDER.test(k) && e.load >= .02) || (p.load >= .15 && mode !== 'max')) { kept.add(k); continue; }
+    if (fr.has(k) && mode !== 'max') { if (e.n < 4 || p.win || p.load >= .001) { kept.add(k); continue; } } // program in use: only its sleeping parts, such as background tabs
     if (p.priv < (mode === 'normal' ? 4 : mode === 'beat' ? 20 : 1) * MB) continue;
     if (mode === 'normal' && (p.load >= .005 || back(p) >= .7)) continue;
     if (mode === 'beat' && (p.load >= .02 || back(p) >= .5 || recent(p))) continue;

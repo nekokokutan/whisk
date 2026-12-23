@@ -1,7 +1,7 @@
 // Redraw without flicker: compares with the current DOM and changes only the differences. Switches, bars and icons
 // stay the same elements, so transitions run and focus and scroll are kept.
 'use strict';
-const ID = ['act', 'page', 'path', 'id', 'key', 'k', 'change', 'range'];
+const ID = ['act', 'page', 'path', 'id', 'key', 'k', 'change', 'range', 'pick']; // pick: a file box is never reused for another file
 const same = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && (a.nodeType !== 1 || (a.id === b.id && ID.every((k) => a.dataset[k] === b.dataset[k])));
 function sync(a, b) {
   let x = a.firstChild;
@@ -12,6 +12,7 @@ function sync(a, b) {
       else {
         for (const t of [...x.attributes]) if (!y.hasAttribute(t.name) && x.id !== 'mark') x.removeAttribute(t.name);
         for (const t of y.attributes) if (x.getAttribute(t.name) !== t.value) { x.setAttribute(t.name, t.value); if (t.name === 'value' && x !== document.activeElement) x.value = t.value; }
+        if (x.nodeName === 'INPUT' && x.checked !== y.hasAttribute('checked')) x.checked = y.hasAttribute('checked'); // after a click the attribute alone no longer counts
         sync(x, y);
         if (x.nodeName === 'SELECT') { const o = [...x.options].find((q) => q.hasAttribute('selected')); if (o) x.value = o.value; }
       }

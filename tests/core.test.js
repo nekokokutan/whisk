@@ -11,11 +11,11 @@ function fake() {
   const mk = (rel, size, aged) => { const f = path.join(d, rel); fs.writeFileSync(f, Buffer.alloc(size, 1)); if (aged) fs.utimesSync(f, old, old); return f; };
   return { d, velho: mk('velho.tmp', 1000, true), fundo: mk('sub/fundo/antigo.log', 500, true), novo: mk('novo.tmp', 300, false) };
 }
-test('limpeza: só conta arquivo parado há mais de um dia', () => {
+test('limpeza: só conta o que ninguém tocou na última hora', () => {
   const f = fake(), s = clean.scan(f.d, Date.now() + 2 * clean.DAY - clean.DAY * 2);
-  assert.equal(s.files.length, 0); // created now (ctime): not old enough yet
+  assert.equal(s.files, 0); assert.equal(s.all, 1800); assert.equal(s.allFiles, 3); // created now (ctime): not old enough yet
   const s2 = clean.scan(f.d, Date.now() + 2 * clean.DAY);
-  assert.equal(s2.files.length, 3); assert.equal(s2.bytes, 1800);
+  assert.equal(s2.files, 3); assert.equal(s2.bytes, 1800);
 });
 test('limpeza: apaga, deixa o que está em uso, tira pasta vazia e não sai da pasta', () => {
   const f = fake(), fora = path.join(os.tmpdir(), 'whisk-fora-' + process.pid + '.txt'); fs.writeFileSync(fora, 'fica');
@@ -43,7 +43,7 @@ test('ajustes de fábrica: nada automático, nada para fechar', () => {
   const c = store.DEFAULTS().config; assert.equal(c.auto, false); assert.equal(c.closeOn, false); assert.deepEqual(c.closeList, []);
 });
 
-test('limpeza: item com algo recente, de trabalho ou em uso fica inteiro', async () => {
+test('limpeza: pasta com trabalho da pessoa ou de programa aberto fica inteira', async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')), later = Date.now() + 2 * clean.DAY;
   const mk = (rel, body = 'x') => { const f = path.join(d, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); return f; };
   mk('velho/a.tmp'); mk('velho/sub/b.tmp'); mk('zip/relatorio.docx'); mk('zip/lixo.tmp'); const preso = mk('app/_MEI/python.dll'); mk('app/_MEI/dado.txt'); fs.mkdirSync(path.join(d, 'vazia'));
@@ -59,3 +59,25 @@ test('limpeza: item com algo recente, de trabalho ou em uso fica inteiro', async
   } finally { kid.kill(); await new Promise((r) => setTimeout(r, 300)); fs.rmSync(d, { recursive: true, force: true }); }
 });
 test('programa em que a pessoa estava: devolve um caminho ou vazio, nunca o próprio', () => { const p = mem.front([process.pid]); assert.ok(p === '' || (/\.exe$/i.test(p) && !mem.SYSTEM.test(p))); });
+
+test('limpeza: vê dentro das subpastas, mesmo com um arquivo de agora no meio', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')), mk = (rel, n) => { const f = path.join(d, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.alloc(n)); return f; };
+  for (let i = 0; i < 40; i++) for (let k = 0; k < 25; k++) mk(`build/s${i}/dist/f${k}.bin`, 1000); const now = Date.now() + 2 * 3600e3, novo = mk('build/s3/agora.log', 10); fs.utimesSync(novo, now / 1000, now / 1000);
+  const ticks = []; const s = clean.scan(d, now, { tick: (b) => ticks.push(b) }); assert.equal(s.files, 1000); assert.equal(s.bytes, 1e6); assert.equal(s.all, 1000010); assert.equal(ticks.length, 1001); assert.equal(s.items[0].name, 'build');
+  const r = clean.clean(d, now); assert.equal(r.removed, 1000); assert.equal(r.bytes, 1e6); assert.ok(fs.existsSync(novo)); assert.deepEqual(fs.readdirSync(path.join(d, 'build')), ['s3']); fs.rmSync(d, { recursive: true, force: true });
+});
+test('limpeza: arquivo aberto segura só a pasta dele; irmãs saem; pasta de programa rodando fica', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')), now = Date.now() + 2 * 3600e3, mk = (rel) => { const f = path.join(d, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x'); return f; };
+  const lock = mk('a/perfil/lockfile'), dado = mk('a/perfil/dados/x.db'), velho = mk('a/velho/y.tmp'), roda = mk('b/bin/app.exe'), lado = mk('b/data/z.dat'), longe = mk('c/outra.tmp'), solto = mk('solto.tmp');
+  const fd = [lock, solto].map((f) => fs.openSync(f, 'r')); // even a program that lets others delete the file
+  try { const keep = clean.running(d, [roda], `"${path.join(d, 'espera')}\\x.exe"`); assert.ok(keep.has(path.join(d, 'espera').toLowerCase())); clean.clean(d, now, { keep });
+    assert.ok(fs.existsSync(dado) && fs.existsSync(lock) && fs.existsSync(solto) && fs.existsSync(roda) && fs.existsSync(lado)); assert.ok(!fs.existsSync(velho) && !fs.existsSync(longe));
+  } finally { fd.forEach((f) => fs.closeSync(f)); fs.rmSync(d, { recursive: true, force: true }); }
+});
+test('agressivo no disco: só o que se refaz sozinho; senhas, sessão e favoritos ficam; navegador aberto espera', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'whisk-teste-')), env = { LOCALAPPDATA: path.join(d, 'Local'), APPDATA: path.join(d, 'Roaming') }, mk = (rel) => { const f = path.join(d, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'xxxx'); return f; };
+  const ch = 'Local/Google/Chrome/User Data/Default/', sai = [mk(ch + 'Cache/Cache_Data/f_1'), mk(ch + 'Code Cache/js/1'), mk('Local/npm-cache/_cacache/a/b'), mk('Local/Microsoft/Windows/Explorer/thumbcache_96.db'), mk('Local/CrashDumps/a.dmp'), mk('Roaming/discord/Cache/x')];
+  const fica = [mk(ch + 'Cookies'), mk(ch + 'Login Data'), mk(ch + 'Bookmarks'), mk(ch + 'History'), mk(ch + 'Local Storage/leveldb/1'), mk(ch + 'Service Worker/CacheStorage/1'), mk('Roaming/discord/Local Storage/1'), mk('Local/Microsoft/Windows/Explorer/outro.txt'), mk('Local/npm-cache/config')];
+  const all = clean.caches(env), web = all.find((c) => c.group === 'web'); assert.equal(clean.weigh(web).bytes, 8); assert.equal(clean.weigh(web, new Set(['chrome.exe'])).open, true); assert.equal(clean.empty(web, new Set(['chrome.exe'])).removed, 0); assert.ok(fs.existsSync(sai[0]));
+  for (const c of all) clean.empty(c); assert.deepEqual(sai.filter((f) => fs.existsSync(f)), []); assert.deepEqual(fica.filter((f) => !fs.existsSync(f)), []); assert.deepEqual(clean.caches({}), []); fs.rmSync(d, { recursive: true, force: true });
+});

@@ -2,8 +2,8 @@
 const fs = require('fs'), path = require('path');
 
 const DEFAULTS = () => ({
-  // auto, strong, closeOn and game are off by default: nothing is freed or closed unless the user asks. hang only tells.
-  config: { lang: '', autoStart: false, auto: false, autoAt: 85, strong: false, never: [], hang: true, closeOn: false, game: false, closeList: [], skipped: '', autoUpdate: true, quietBack: false, news: '', seenTray: false },
+  // auto, strong, deep, tidy, closeOn and game are off by default: nothing is freed or closed unless the user asks. hang only tells.
+  config: { lang: '', autoStart: false, auto: false, autoAt: 85, strong: false, deep: false, tidy: false, never: [], hang: true, usage: true, hot: true, hotCpu: true, hotGpu: true, hotMem: true, flash: false, closeOn: false, game: false, closeList: [], skipped: '', autoUpdate: true, quietBack: false, news: '', seenTray: false },
   lastClean: null, // last cleanup: { at, bytes }
   last: null, // last release: { at, freed }
 });

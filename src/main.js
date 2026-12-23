@@ -1,8 +1,9 @@
 // Whisk: releases memory and cleans temporary files.
-// Nothing runs by itself unless enabled; programs are never force-closed; the foreground program is never touched.
+// Nothing runs by itself unless enabled; programs are never force-closed; games, recordings and live streams are never touched.
 // Started by the installer or from Installed apps: opens only the setup window, apart from the app.
 require('./core/erros'); // first of all: unexpected errors go to a file, never to a dialog
 if (process.argv.some((a) => a === '--setup' || a.startsWith('--setup=') || a === '--setup-uninstall')) { require('./setup/main'); return; }
+if (process.argv.includes('--fundo')) { let c = 9; try { c = require('./core/fundo').run(); } catch { /* 9 = could not */ } process.exit(c); } // elevated copy: one job, no window
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, nativeImage, powerMonitor, screen, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -19,7 +20,7 @@ const bg = require('./core/bg');
 const history = require('./core/history');
 const updater = require('./core/updater');
 const { fullscreen } = require('./fullscreen');
-const notice = require('./aviso');
+const notice = require('./aviso'), uso = require('./core/uso'), hotWatch = require('./core/quente'), { createIcons } = require('./conta/cliente/icones');
 
 const NAME = 'Whisk';
 // "Beta" badge next to the name: controlled by "beta" in package.json.
@@ -33,12 +34,15 @@ const FREE_TEST = TEST && process.env.WHISK_SHOT === 'livre', ONLY = FREE_TEST ?
 const log = (...a) => { if (DEV) console.log('[whisk]', ...a); };
 const L = (pt, en) => (data.config.lang === 'en' ? en : pt);
 
+const USE = () => path.join(app.getPath('userData'), 'uso.json');
+// pics: a small icon of each program in the history, for when it is not installed
+let use = null, useNow = null, pics = null; const meter = uso.meter();
 let data = storeIO.DEFAULTS(), past = history.blank(), win = null, tray = null, quitting = false, busy = false, lastAuto = 0;
 const icons = new Map();
 const update = { info: null, busy: false, pct: -1, error: '', applied: '' };
 let saveErr = false, conta = null;
 const save = () => { try { storeIO.save(FILE(), data); saveErr = false; if (conta) conta.saved(); } catch (e) { saveErr = true; log('não gravou:', e.message); } };
-const keepPast = () => { try { history.save(PAST(), past); } catch (e) { log('histórico:', e.message); } };
+const keepPast = () => { try { history.save(PAST(), past); if (use) uso.save(USE(), use); if (pics) pics.save(); } catch (e) { log('histórico:', e.message); } };
 async function iconOf(p) {
   if (icons.has(p)) return icons.get(p);
   try { await fs.promises.access(p); } catch { return ''; }
@@ -54,10 +58,13 @@ function iconNow(p) {
   return '';
 }
 // Helper processes, started on demand.
-const quick = bg('memória'), disk = bg('limpeza'), trash = bg('lixeira'); // a large Recycle Bin takes long to empty: must not block the others
-const tempArg = () => ({ test: TEST ? process.env.WHISK_TEMP || 'fora-do-padrao' : '' });
+const quick = bg('memória'), disk = bg('limpeza', (t) => { if (win && !win.isDestroyed()) win.webContents.send('disk-tick', t); }), trash = bg('lixeira'), search = bg('arquivos'), ask7 = bg('permissão'); let deepOn = false; // a large Recycle Bin takes long to empty: must not block the others
+const tempArg = () => ({ test: TEST ? process.env.WHISK_TEMP || 'fora-do-padrao' : '', strong: data.config.deep });
 let topNow = [], topBusy = null, scanLast = null; // last result, shown until the new one arrives
 const refreshTop = () => (topBusy = topBusy || quick.call('top', { only: ONLY }).then((t) => { topNow = t; }).catch((e) => log('programas:', e.message)).finally(() => { topBusy = null; }));
+// Test folder: the programs Windows would remember come from whisk-teste-*/sobras-teste.json, paths inside the folder (or on a drive that is not there).
+const leftTest = (t) => { const at = (p) => (path.isAbsolute(p) && !fs.existsSync(path.parse(p).root) ? p : path.join(t, p)); try { const j = JSON.parse(fs.readFileSync(path.join(t, 'sobras-teste.json'), 'utf8')); return { installed: j.installed, ran: j.ran.map(at), about: Object.fromEntries(Object.entries(j.about || {}).map(([k, v]) => [at(k), v])) }; } catch { return { installed: ['Outro'], ran: [at('Local\\Programs\\Fotolab\\fotolab.exe')] }; } };
+let found = null, trashing = false; const listed = (p) => typeof p === 'string' && !!found && [found.big, found.old, found.left, ...found.same].some((l) => l.some((f) => f.path === p)); // only what the search showed can be opened or thrown away
 // Drive where Windows is installed: asks only for the free space, reads no files.
 async function sysDisk() {
   const d = /^[A-Z]:$/i.test(process.env.SystemDrive || '') ? process.env.SystemDrive.toUpperCase() : 'C:';
@@ -70,7 +77,7 @@ async function snapshot() {
   const top = topNow.map((t) => ({ ...t, icon: iconNow(t.path) })); let usage = { total: 0, avail: 0, used: 0, pct: 0 };
   try { usage = mem.usage(); } catch (e) { log('memória:', e.message); }
   const closeList = data.config.closeList.map((a) => ({ ...a, icon: iconNow(a.path) })), never = data.config.never.map((a) => ({ ...a, icon: iconNow(a.path) }));
-  return { version: app.getVersion(), beta: BETA, packaged: app.isPackaged, others: OTHERS.map((o) => ({ id: o.id, name: o.name, text: data.config.lang === 'en' ? o.en : o.pt })), updatedTo: updatedTo(), news: newsNow(), maximized: !!normal, config: data.config, usage, top: top.map((a) => ({ ...a, kept: isNever(a.path) })), closeList, never, graph: graph(), today: history.today(past).bytes + counting(), week: history.period(past, 'week').kb * 1024 + counting(), beat: data.config.strong ? lastBeat : null, stuck: [...stuck.values()].map((w) => w.path), last: data.last, game: play.game() ? play.game().name : '', lastClean: data.lastClean, disk: await sysDisk(), busy: busy && !busyOne, busyOne, saveErr,
+  return { version: app.getVersion(), beta: BETA, packaged: app.isPackaged, others: OTHERS.map((o) => ({ id: o.id, name: o.name, text: data.config.lang === 'en' ? o.en : o.pt })), updatedTo: updatedTo(), news: newsNow(), maximized: !!normal, config: data.config, usage, top: top.map((a) => ({ ...a, kept: isNever(a.path) })), closeList, never, graph: graph(), today: history.today(past).bytes + counting(), week: history.period(past, 'week').kb * 1024 + counting(), beat: data.config.strong ? lastBeat : null, stuck: [...stuck.values()].map((w) => w.path), last: data.last, game: play.game() ? play.game().name : '', lastClean: data.lastClean, disk: await sysDisk(), busy: busy && !busyOne, busyOne, deepOn, saveErr,
     update: update.info && { version: update.info.version, changes: data.config.lang === 'en' && update.info.changesEn.length ? update.info.changesEn : update.info.changes, busy: update.busy, applied: !!update.applied, pct: update.pct, error: update.error, skipped: data.config.skipped === update.info.version } };
 }
 async function push() { if (win && !win.isDestroyed()) win.webContents.send('state', await snapshot()); }
@@ -79,7 +86,7 @@ async function push() { if (win && !win.isDestroyed()) win.webContents.send('sta
 // A minute later the helper tells what is still out: only that enters the history.
 const LATER = TEST && !FREE_TEST ? 3000 : 60000;
 function settle(r, { count = true } = {}) {
-  if (!r) return; const note = (c) => { if (!c) return; const meta = waiting.get(c.id) || { count: false }; waiting.delete(c.id); const kept = history.add(past, { at: c.at, apps: c.apps, count: meta.count }); if (data.last && data.last.id === c.id) { data.last.kept = kept; try { data.last.now = mem.usage().pct; } catch { /* unknown */ } save(); } };
+  if (!r) return; const note = (c) => { if (!c) return; const meta = waiting.get(c.id) || { count: false }; waiting.delete(c.id); const kept = history.add(past, { at: c.at, apps: c.apps, count: meta.count }); for (const a of c.apps) keepPic(a.id, a.path); if (data.last && data.last.id === c.id) { data.last.kept = kept; try { data.last.now = mem.usage().pct; } catch { /* unknown */ } save(); } };
   waiting.set(r.id, { count, freed: r.freed });
   setTimeout(async () => { try { note(await quick.call('check', { id: r.id })); keepPast(); await push(); } catch (e) { waiting.delete(r.id); log('conferência:', e.message); } }, LATER);
 }
@@ -98,7 +105,7 @@ async function free({ auto = false, only = null, game = null, app: one = '' } = 
     for (let i = 0; beating && i < 80; i++) await new Promise((r) => setTimeout(r, 100)); // one cleanup at a time, or the same memory counts twice
     const w = await around(game), before = mem.usage(); let closed = [];
     if (!one && data.config.closeOn && data.config.closeList.length && !auto) { closed = await quick.call('askClose', { list: data.config.closeList.filter((a) => !isNever(a.path)), spare: [w.game, ...w.front].filter(Boolean) }); if (closed.length) await new Promise((r) => setTimeout(r, 1500)); }
-    const r = await quick.call('release', { ...w, mode: data.config.strong ? 'strong' : 'normal', only, path: one });
+    const r = await quick.call('release', { ...w, mode: data.config.strong ? (auto || game ? 'strong' : 'max') : 'normal', only, path: one });
     const out = { id: r.id, at: r.at, freed: r.freed, kept: -1, auto, game: game ? game.name : '', closed, asked: r.asked, before: before.pct, after: mem.usage().pct };
     if (!one) { data.last = out; save(); }
     settle(r); return out;
@@ -115,10 +122,46 @@ async function strongBeat() {
 }
 // The minute beat: a point in the graph, then whatever is enabled. Written to disk every 10 minutes.
 let beats = 0;
+// Once a day, with nobody at the PC: temporary files untouched for two days. Only when the person turned it on.
+async function tidyBeat(now = Date.now()) {
+  const c = data.config; if (!c.tidy || now - (data.tidyAt || 0) < 20 * 3600e3 || disk.running('clean') || disk.running('scan')) return null; if (!TEST && (powerMonitor.getSystemIdleTime() < 300 || play.game() || filled())) return null;
+  data.tidyAt = now; save();
+  try { const r = await disk.call('clean', { ...tempArg(), strong: false, picks: ['temp'], idle: 2 * 86400e3 }); if (r.removed) { data.lastClean = { at: Date.now(), bytes: r.bytes }; save(); history.addDisk(past, r.bytes); keepPast(); if (scanLast) scanLast.temp = undefined; } return r; } catch (e) { log('sozinho:', e.message); return null; }
+}
 function minute() {
   try { history.sample(past, mem.usage().pct); } catch { /* one point less */ }
   if (++beats % 10 === 0) { history.prune(past); keepPast(); }
-  autoBeat(); strongBeat(); if (win && !win.isDestroyed() && win.isVisible()) push();
+  if (use && data.config.usage) meter.minute(use); autoBeat(); strongBeat(); tidyBeat(); if (win && !win.isDestroyed() && win.isVisible()) push();
+}
+
+// ---------------------------------------------------------------- how much the PC is used
+// A reading every 10 seconds, in the helper process. With the option off it only reads while the person looks at the page.
+let watching = 0;
+// SSD at the limit its maker set for two minutes in a row: one card, and again only after an hour.
+// A fullscreen game or video waits: the card and the red edge would cover it, and could pull a game out of fullscreen. The SSD slows itself down to cool, so the notice can wait.
+// Each part has its own switch. One card at a time: another hot part waits for it to close.
+const HOT = { ssd: 'hot', cpu: 'hotCpu', gpu: 'hotGpu', mem: 'hotMem' }, hotDue = Object.fromEntries(Object.keys(HOT).map((k) => [k, hotWatch()])), hotId = (k) => (k === 'ssd' ? 'hot' : `hot-${k}`);
+const covered = () => (TEST ? !!process.env.WHISK_FULL && fs.existsSync(process.env.WHISK_FULL) : filled()); // tests: a file stands for the game
+async function hotCheck(t, now = Date.now(), kind = 'ssd') {
+  if (!hotDue[kind](data.config[HOT[kind]] ? t : null, now, () => alert7.open() || covered())) return false;
+  if (data.config.flash) alert7.flash(); await alert7.show({ id: hotId(kind), hot: kind, name: String(t.c), lang: data.config.lang }); return true;
+}
+const heatTest = () => Object.fromEntries(String(process.env.WHISK_HEAT).split(',').map((x) => x.split(':')).map(([k, v]) => [k, +v > 0 ? { c: +v, limit: { cpu: 95, gpu: 90, mem: 85 }[k], from: 'teste' } : null])); // tests: "cpu:97,gpu:-1,mem:50"
+async function healthBeat() {
+  if (!use || (!data.config.usage && !Object.values(HOT).some((k) => data.config[k]) && Date.now() > watching)) return;
+  try { const r = await quick.call('health'); if (TEST && process.env.WHISK_SSD) r.ssd = { c: +process.env.WHISK_SSD, limit: 70 }; if (TEST && process.env.WHISK_HEAT) r.temps = heatTest(); if (r.cpu < 0) setTimeout(healthBeat, 1200); useNow = { ...r, at: Date.now() }; if (data.config.usage) meter.add(r); hotCheck(r.ssd); for (const k of ['cpu', 'gpu', 'mem']) hotCheck(r.temps && r.temps[k], Date.now(), k); } catch (e) { log('uso:', e.message); }
+}
+async function keepPic(id, p) { if (!pics || !p || pics.get(id)) return; const url = await iconOf(p); if (!url) return; const i = nativeImage.createFromDataURL(url); pics.put(id, (i.getSize().width > 32 ? i.resize({ width: 32, height: 32, quality: 'best' }) : i).toDataURL()); }
+async function startUse() {
+  pics = createIcons({ file: path.join(app.getPath('userData'), 'icones.json'), app: 'whisk' }); for (const [id, a] of Object.entries(past.apps)) keepPic(id, a.path);
+  use = uso.load(USE()); let id = ''; if (!TEST) try { id = await quick.call('machine'); } catch (e) { log('placa:', e.message); }
+  if (!id && !use.me) { use.loose = true; use.born = uso.hourOf(new Date()); } uso.here(use, id || use.me || require('crypto').randomBytes(12).toString('hex'), require('os').hostname()); uso.prune(use); healthBeat(); setTimeout(syncUse, 20000);
+}
+// Goes to the account, encrypted, when the person is signed in and keeps the history on. Without the account everything stays here.
+let syncing = false, copy = { on: false, error: '' }; // copy: how the last one went, shown on the page
+async function syncUse(docs = null) {
+  if (!use || syncing || !data.config.usage) return null; docs ||= conta && conta.client.docsOf('w'); if (!docs) return null; syncing = true;
+  try { const r = await uso.sync(use, docs, new Date(), { month: (m, after) => history.monthOf(past, m, after), unite: (there, m, after, clear) => history.unite(past, there, m, after, clear), cut: (k) => { history.cut(past, k); const left = history.monthOf(past, '').apps; for (const a of Object.keys(past.apps)) if (!left[a]) pics.drop(a); }, join: (x, clear) => history.joinMonth(past, x, clear) }); copy = { on: r.error !== 'signed-out', error: r.error || '' }; if (r.error && r.error !== 'signed-out') log('histórico na conta:', r.error); if (!r.error) { const mine = new Set((use.hold ? Object.keys(past.days).filter((d) => d > use.hold.slice(0, 10)).flatMap((d) => Object.keys(history.monthOf(past, d).apps)) : Object.keys(past.apps)).slice(-300).map(pics.keyOf)); const x = await pics.sync(docs, { include: (k) => mine.has(k) }); if (x.error) log('ícones na conta:', x.error); } if (r.got || r.sent) { keepPast(); push(); } return r; } catch (e) { log('histórico na conta:', e.message); return null; } finally { syncing = false; }
 }
 
 // ---------------------------------------------------------------- programs that stopped responding
@@ -137,6 +180,7 @@ async function hangBeat() {
   } catch (e) { log('travados:', e.message); } finally { looking = false; }
 }
 const alert7 = notice({ icon: ICON, log, answer: async (pid, what) => {
+  const part = Object.keys(HOT).find((k) => hotId(k) === pid); if (part) { if (what === 'mute') await actions.set({ key: HOT[part], value: false }); return; }
   const w = stuck.get(pid); if (!w) return; if (what === 'wait') { w.shown = false; w.later = Date.now() + AGAIN; return; } // still frozen in two minutes: asks again
   stuck.delete(pid);
   const r = await quick.call('hangEnd', { pid: w.pid, born: w.born }).catch((e) => { log('fechar travado:', e.message); return {}; });
@@ -166,7 +210,7 @@ async function gameBeat() {
 }
 
 // ---------------------------------------------------------------- UI actions
-const SET = { lang: (v) => (v === 'en' ? 'en' : 'pt'), autoStart: Boolean, autoUpdate: Boolean, auto: Boolean, game: Boolean, closeOn: Boolean, strong: Boolean, hang: Boolean, autoAt: (v) => ([75, 85, 90].includes(+v) ? +v : 85) };
+const SET = { lang: (v) => (v === 'en' ? 'en' : 'pt'), autoStart: Boolean, autoUpdate: Boolean, auto: Boolean, game: Boolean, closeOn: Boolean, strong: Boolean, deep: Boolean, tidy: Boolean, hang: Boolean, usage: Boolean, hot: Boolean, hotCpu: Boolean, hotGpu: Boolean, hotMem: Boolean, flash: Boolean, autoAt: (v) => ([75, 85, 90].includes(+v) ? +v : 85) };
 const fail = (pt, en) => Object.assign(new Error(L(pt, en)), { kind: 'user' });
 const actions = {
   newsSeen: () => { data.config.news = ''; save(); },
@@ -177,7 +221,14 @@ const actions = {
   freeApp: async ({ path: p, only } = {}) => { if (typeof p !== 'string' || !path.isAbsolute(p)) return null; return free({ app: p, only: TEST && Array.isArray(only) ? only : null }); },
   closeApp: async ({ path: p, name }) => { if (typeof p !== 'string' || !path.isAbsolute(p) || mem.SYSTEM.test(p) || isNever(p) || (TEST && !/\\(cobaias\\[^\\]+|cobaia|outra[^\\]*)\.exe$/i.test(p))) return []; const h = [...stuck.values()].find((w) => mem.idOf(w.path) === mem.idOf(p)); if (h) { alert7.hide(h.pid); h.shown = false; h.later = 0; await hangBeat(); return [name]; } // frozen: it cannot answer a polite request, so the card asks what to do
     const r = await quick.call('askClose', { list: [{ path: p, name: String(name || '') }], spare: [] }); setTimeout(() => refreshTop().then(push), 2000); return r; },
-  summary: ({ kind, at } = {}) => { const r = history.period(past, String(kind), String(at || '')); return { ...r, apps: r.apps.map((a) => ({ ...a, icon: a.path ? iconNow(a.path) : '' })) }; },
+  usage: ({ pc, kind, at } = {}) => {
+    if (!use) return null; watching = Date.now() + 25000; if (!useNow || Date.now() - useNow.at > 9000) healthBeat();
+    const id = Object.hasOwn(use.pcs, String(pc)) ? String(pc) : use.me;
+    return { ...uso.period(use, id, String(kind), String(at || '')), me: use.me, ask: use.loose ? uso.olds(use) : [], live: useNow, copy, pcs: Object.entries(use.pcs).filter(([k, p]) => k === use.me || Object.keys(p.days).length).map(([k, p]) => ({ id: k, name: p.name })) };
+  },
+  usageMine: async ({ pc } = {}) => { if (!use || !use.loose) return false; uso.adopt(use, String(pc || '')); keepPast(); syncUse(); return true; },
+  usageClear: async ({ pc } = {}) => { if (!use || !uso.clear(use, String(pc))) return false; if (String(pc) === use.me) { for (const id of Object.keys(past.apps)) if (pics) pics.drop(id); history.wipe(past); waiting.clear(); } keepPast(); await push(); syncUse(); return true; },
+  summary: ({ kind, at } = {}) => { const r = history.period(past, String(kind), String(at || '')); return { ...r, apps: r.apps.map((a) => ({ ...a, icon: (a.path && iconNow(a.path)) || (pics ? pics.get(a.id) : '') })) }; },
   openApps: async ({ list } = {}) => { const have = new Set([...data.config.never, ...(list === 'never' ? [] : data.config.closeList)].map((a) => mem.idOf(a.path))), out = []; for (const a of await quick.call('openApps')) if (!have.has(mem.idOf(a.path))) out.push({ ...a, icon: iconNow(a.path) }); return out; },
   closeAdd: async ({ path: p, name, list }) => {
     const box = list === 'never' ? data.config.never : data.config.closeList;
@@ -203,14 +254,36 @@ const actions = {
     if (disk.running('scan')) disk.cancel();
     try { const temp = await disk.call('scan', tempArg()); scanLast = { ...scanLast, temp }; return temp; } catch (e) { if (e.cancelled) return null; throw e; }
   },
+  // Windows asks for permission each time; nothing with that power stays installed. Never in the middle of a game, recording or live stream.
+  deepFree: async () => {
+    if (TEST || deepOn) return null; if (play.game() || filled()) throw fail('Feche o jogo ou a tela cheia antes.', 'Close the game or the full screen program first.'); deepOn = true; await push();
+    try { const r = await ask7.call('fundo', { exe: process.execPath, args: app.isPackaged ? '--fundo' : `"${app.getAppPath()}" --fundo` }); if (!r.ok && !r.refused) throw fail('O Windows não deixou limpar o cache agora.', 'Windows did not allow cleaning the cache now.'); return r; } finally { deepOn = false; ask7.cancel(); await push(); }
+  },
   scanStop: () => { if (disk.running('scan') && !disk.running('clean')) disk.cancel(); }, // left the tab: stop reading the disk
-  cleanTemp: async () => { if (disk.running('clean')) return null; if (disk.running('scan')) disk.cancel(); const r = await disk.call('clean', tempArg()); if (r.removed) { data.lastClean = { at: Date.now(), bytes: r.bytes }; save(); history.addDisk(past, r.bytes); keepPast(); } if (scanLast) scanLast.temp = undefined; return r; },
+  cleanTemp: async ({ picks } = {}) => { if (disk.running('clean')) return null; picks = Array.isArray(picks) ? picks.filter((p) => typeof p === 'string').slice(0, 40) : ['temp']; if (disk.running('scan')) disk.cancel(); const r = await disk.call('clean', { ...tempArg(), picks }); if (r.removed) { data.lastClean = { at: Date.now(), bytes: r.bytes }; save(); history.addDisk(past, r.bytes); keepPast(); } if (scanLast) scanLast.temp = undefined; return r; },
+  // The user's own files: only looks. What they pick goes to the Recycle Bin, never straight out. Hidden tests use their own folder and their own bin.
+  filesLast: () => found,
+  files: async () => {
+    if (search.running('files')) return null; const at = (k) => { try { return app.getPath(k); } catch { return ''; } }, box = process.env.WHISK_FILES || '', t = TEST && /^whisk-teste-/.test(path.basename(box)) ? box : '';
+    if (TEST && !t) return { big: [], old: [], same: [], left: [] }; const e = process.env, seen = Object.values(past.apps).map((a) => a.path).filter(Boolean), start = (b) => path.join(b || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    try { found = await search.call('files', t ? { dirs: [t], downloads: path.join(t, 'Downloads'), big: 5 << 20, old: 180, left: { local: path.join(t, 'Local'), roaming: path.join(t, 'Roaming'), programs: [path.join(t, 'Program Files')], menus: [], test: leftTest(t) } } : { dirs: ['downloads', 'desktop', 'documents', 'pictures', 'videos', 'music'].map(at), downloads: at('downloads'), left: { local: e.LOCALAPPDATA, roaming: e.APPDATA, programs: [e.ProgramFiles, e['ProgramFiles(x86)']], menus: [start(e.APPDATA), start(e.ProgramData)], seen } }); search.cancel(); return found; } catch (e) { if (e.cancelled) return null; throw e; }
+  },
+  filesStop: () => { if (search.running('files')) search.cancel(); },
+  fileShow: ({ path: p } = {}) => { if (!TEST && listed(p)) shell.showItemInFolder(p); },
+  filesTrash: async ({ paths } = {}) => {
+    if (!found || !Array.isArray(paths) || trashing) return null; trashing = true; let done = 0, bytes = 0; const gone = new Set();
+    try {
+      for (const f of await search.call('filesCheck', { found, picks: paths.filter(listed) })) try { if (TEST) { const b = path.join(process.env.WHISK_FILES, '.lixeira'); fs.mkdirSync(b, { recursive: true }); fs.renameSync(f.path, path.join(b, `${done}-${path.basename(f.path)}`)); } else await shell.trashItem(f.path); done++; bytes += f.free ?? f.size; gone.add(f.path); } catch (e) { log('lixeira, um arquivo ficou:', e.message); }
+    } finally { trashing = false; search.cancel(); }
+    const left = (l) => l.filter((f) => !gone.has(f.path)); found = { left: left(found.left), big: left(found.big), old: left(found.old), same: found.same.map(left).filter((g) => g.length > 1) }; return { done, bytes, kept: paths.length - done, found };
+  },
   // Emptying the Recycle Bin can't be undone: the UI confirms first. Hidden tests never empty the real one.
   emptyBin: async () => { if (TEST) return true; const had = scanLast && scanLast.bin && scanLast.bin.bytes; if (!(await trash.call('emptyBin'))) throw fail('O Windows não deixou esvaziar a lixeira agora.', 'Windows did not allow emptying the bin right now.'); if (had) { data.lastClean = { at: Date.now(), bytes: had }; save(); history.addDisk(past, had); keepPast(); } return true; },
   set: async ({ key, value }) => {
     if (!Object.hasOwn(SET, key)) throw new Error('Ajuste desconhecido.');
     data.config[key] = SET[key](value);
     if (key === 'game' && !data.config.game) play.stop();
+    for (const [k, c] of Object.entries(HOT)) if (key === c && !data.config[c]) alert7.hide(hotId(k));
     if (key === 'hang' && !data.config.hang) { stuck.clear(); alert7.hide(); }
     if (key === 'autoStart') applyAutoStart(); // written only on a user change: keeps what was set in Task Manager
     if (key === 'lang' || key === 'closeOn') updateTray();
@@ -240,6 +313,7 @@ ipcMain.handle('call', async (e, name, args) => {
 
 // ---------------------------------------------------------------- updates
 const updatedOnce = process.argv.includes('--updated');
+if (updatedOnce) setTimeout(() => { const d = path.join(require('os').tmpdir(), 'Whisk-update'); try { for (const n of fs.readdirSync(d)) if (/\.exe$/i.test(n)) try { fs.unlinkSync(path.join(d, n)); } catch { /* still open: the cleanup takes it */ } } catch { /* nothing left behind */ } }, 90e3); // the installer that brought this version is done
 const updatedTo = () => (updatedOnce && process.uptime() < 120 ? app.getVersion() : ''); // the UI shows it once; it may not have been ready to listen yet
 updater.setLog((m) => log(m));
 // "What's new" after an update, also when it updated by itself with nobody looking. Kept until the window is really open.
@@ -363,9 +437,9 @@ app.whenReady().then(async () => {
   readAutoStart();
   // An open window follows usage every 2 s; hidden, the app checks once a minute, and only with automatic cleanup on.
   setInterval(() => { if (win && !win.isDestroyed() && win.isVisible() && !win.isMinimized()) { try { win.webContents.send('tick', mem.usage()); } catch { /* keep the previous number */ } } }, 2000);
-  setInterval(minute, 60000);
+  startUse(); setInterval(healthBeat, 10000); setInterval(() => syncUse(), 30 * 60e3); setInterval(minute, 60000);
   setInterval(hangBeat, TEST ? 700 : 4000); // with the option off, returns at once
   if (!TEST) setInterval(gameBeat, 5000); // with game mode off, returns at once
   if (!TEST) { setTimeout(loadNews, 3000); setTimeout(() => checkUpdate().catch(() => {}), 15000); setInterval(() => checkUpdate().catch(() => {}), 6 * 3600 * 1000); setInterval(autoUpdate, 60000); }
-  if (TEST && !FREE_TEST) require('./selftest')({ strongTest: (only) => { strongOnly = only; return strongBeat(); }, hangTest: (only) => { hangOnly = only; }, alert7, past: () => past, autoUpdate, gameTest: async (only) => { gameOnly = only; await gameBeat(); }, iconOf, app, win: () => win, actions, data: () => data, dir: process.env.WHISK_SHOT, quit: () => { quitting = true; app.quit(); } });
+  if (TEST && !FREE_TEST) require('./selftest')({ hotCheck, strongTest: (only) => { strongOnly = only; return strongBeat(); }, hangTest: (only) => { hangOnly = only; }, alert7, past: () => past, use: () => use, syncUse, autoUpdate, gameTest: async (only) => { gameOnly = only; await gameBeat(); }, iconOf, app, win: () => win, actions, data: () => data, dir: process.env.WHISK_SHOT, quit: () => { quitting = true; app.quit(); } });
 });
