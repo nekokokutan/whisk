@@ -32,7 +32,7 @@
 
 <p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up, with the 1-minute wait cut short. How much it frees depends on your PC.</sub></p>
 
-<p align="center"><b>✦ New in 1.4:</b> a much deeper disk cleanup, a search for large files and copies, and a PC health tab with use, history and temperatures.</p>
+<p align="center"><b>✦ New in 1.5:</b> the processor temperature, with an optional reader you turn on in PC health.</p>
 
 ## ✦ What it does
 
@@ -41,7 +41,7 @@
 - **Deeper cleanup.** An aggressive mode for the disk adds browser and program caches, thumbnails and error reports. Passwords, sign-ins and bookmarks stay. Off until you turn it on.
 - **Clean by itself.** Once a day, with the PC idle, it deletes temp files nobody used for 2 days. Off until you turn it on.
 - **Your files.** Finds large files, old downloads, copies and leftovers of uninstalled programs. Each one shows its drive and folder. Nothing is picked for you, **Select all** always leaves one of each copy, and what you pick goes to the Recycle Bin.
-- **PC health.** Processor, video card and memory use, with up to 1 year of history, plus temperatures, including the SSD. Each part has its own notice when it gets too hot. Processor and memory temperatures only show with HWiNFO or LibreHardwareMonitor open.
+- **PC health.** Processor, video card and memory use, with up to 1 year of history, plus temperatures, including the SSD. Each part has its own notice when it gets too hot. For the processor and memory temperatures, turn on the optional reader, or keep HWiNFO, Core Temp, MSI Afterburner or LibreHardwareMonitor open. Memory only shows if your sticks have a sensor.
 - **Disk health.** Good, Caution or Bad for each disk, with SSD life, hours of use and bad sectors, and a notice when one shows signs of failing. Disks connected by USB may not report it.
 - **Aggressive mode.** Frees much more and keeps freeing by itself, every minute, while it's on. It leaves games, recordings and videos being exported alone. By itself, it also leaves the program you're using alone; the **Free memory** button takes that one too. Off until you turn it on, and it asks first.
 - **Summary.** How much was freed this week, month or year, at what time and from which program. It only counts what was still free a minute later.
@@ -74,7 +74,8 @@
 - **Who makes it:** [Neko_Kokutan](https://github.com/nekokokutan), part of [7ZONE](https://7zone.com.br).
 - **You can check it yourself.** The [source code](src) is right here.
 - **What it deletes for good:** your user's temp folder (`%LOCALAPPDATA%\Temp`) and the Recycle Bin. With the aggressive cleanup on, also the caches it shows in the list. Files you pick in **Your files** go to the Recycle Bin, so you can bring them back.
-- **It only asks for admin in one place:** the button that cleans the Windows cache, shown in aggressive mode. Windows asks you each time, and it doesn't touch files. Everything else runs without admin.
+- **It only asks for admin in two places:** the button that cleans the Windows cache, shown in aggressive mode, and turning the temperature reader on or off. Windows asks you each time, and neither touches your files. Everything else runs without admin.
+- **The temperature reader is optional.** It is off until you turn it on in **PC health**. It installs [PawnIO](https://github.com/namazso/PawnIO), a signed, open source driver, and a small service that only reads temperatures. If you play on FACEIT: it blocked old versions of this driver. Its author says this one fixes it, but we have not tested it there. If a game complains, click **Remove**.
 - **What it saves:** your settings, the history shown in **Summary** (program names, how much was freed and when) and the one in **PC health** (use and temperatures by hour, for up to 1 year; you can turn it off or delete it), on your PC, in `%APPDATA%\Whisk`.
 - **It goes online for updates,** and for your account if you want one. It reads a version list on GitHub and downloads new versions from GitHub. If you use **Send feedback**, it sends the message you wrote, with the app's name and version. No stats, no error reports.
 - **7ZONE account (optional).** Sign in with a code sent to your email, no password, and your settings, your **Close along** and **Never touch** lists and the **PC health** history (with the summary of what was freed) are saved in your account. Turn the history off in **PC health** and it stops going. They're locked on your PC before they are uploaded, and not even we can read them. Save your recovery code: without it, or another signed-in PC, that copy can't be recovered, not even by us. What is on your PC stays there.

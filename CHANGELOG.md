@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (beta) - 2026-12-23
+
+- Processor temperature: turn on the reader in PC health by clicking Turn on. It is optional and off by default.
+- The reader installs PawnIO, a signed, open source driver. Windows asks for your permission once, and the Remove button takes it all away.
+- Memory temperature too, if your sticks have a sensor. If they do not, Whisk tells you.
+- Without the reader, Whisk also reads from Core Temp and MSI Afterburner, besides HWiNFO and LibreHardwareMonitor, while one of them is open.
+
 ## 1.4.1 (beta) - 2026-12-23
 
 - "Select all" in each list of Your files. With copies, one of each file always stays.
