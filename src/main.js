@@ -131,7 +131,7 @@ async function tidyBeat(now = Date.now()) {
 function minute() {
   try { history.sample(past, mem.usage().pct); } catch { /* one point less */ }
   if (++beats % 10 === 0) { history.prune(past); keepPast(); }
-  if (use && data.config.usage) meter.minute(use); autoBeat(); strongBeat(); tidyBeat(); if (win && !win.isDestroyed() && win.isVisible()) push();
+  if (use && data.config.usage) meter.minute(use); autoBeat(); strongBeat(); tidyBeat(); if (!TEST) diskBeat(); if (win && !win.isDestroyed() && win.isVisible()) push();
 }
 
 // ---------------------------------------------------------------- how much the PC is used
@@ -150,6 +150,17 @@ const heatTest = () => Object.fromEntries(String(process.env.WHISK_HEAT).split('
 async function healthBeat() {
   if (!use || (!data.config.usage && !Object.values(HOT).some((k) => data.config[k]) && Date.now() > watching)) return;
   try { const r = await quick.call('health'); if (TEST && process.env.WHISK_SSD) r.ssd = { c: +process.env.WHISK_SSD, limit: 70 }; if (TEST && process.env.WHISK_HEAT) r.temps = heatTest(); if (r.cpu < 0) setTimeout(healthBeat, 1200); useNow = { ...r, at: Date.now() }; if (data.config.usage) meter.add(r); hotCheck(r.ssd); for (const k of ['cpu', 'gpu', 'mem']) hotCheck(r.temps && r.temps[k], Date.now(), k); } catch (e) { log('uso:', e.message); }
+}
+// Health of the disks: once an hour, or when the page opens. A disk getting worse is told once, when nothing covers the screen.
+let disksNow = null, disksAt = 0, disksBusy = false;
+async function diskBeat(max = 3600e3) {
+  if (!disksBusy && Date.now() - disksAt > max && (data.config.disk || max < 3600e3)) {
+    disksBusy = true; disksAt = Date.now();
+    try { const l = TEST ? JSON.parse(process.env.WHISK_DISKS || '[]') : await quick.call('disks'), old = new Map((disksNow || []).map((d) => [d.id, d])); disksNow = l.map((d) => (d.asleep && old.has(d.id) ? { ...old.get(d.id), letters: d.letters } : d)); } catch (e) { log('discos:', e.message); } finally { disksBusy = false; }
+  }
+  if (!data.config.disk || !disksNow || alert7.open() || covered()) return null;
+  const d = require('./core/discos').due(disksNow, data.disks); if (!d) return null;
+  data.disks[d.id] = { s: d.state, at: Date.now() }; save(); await alert7.show({ id: 'disk', disk: d.state, name: d.letters.length ? `${d.name} (${d.letters.map((x) => x + ':').join(' ')})` : d.name, lang: data.config.lang }); return d;
 }
 async function keepPic(id, p) { if (!pics || !p || pics.get(id)) return; const url = await iconOf(p); if (!url) return; const i = nativeImage.createFromDataURL(url); pics.put(id, (i.getSize().width > 32 ? i.resize({ width: 32, height: 32, quality: 'best' }) : i).toDataURL()); }
 async function startUse() {
@@ -180,6 +191,7 @@ async function hangBeat() {
   } catch (e) { log('travados:', e.message); } finally { looking = false; }
 }
 const alert7 = notice({ icon: ICON, log, answer: async (pid, what) => {
+  if (pid === 'disk') { if (what === 'mute') await actions.set({ key: 'disk', value: false }); return; }
   const part = Object.keys(HOT).find((k) => hotId(k) === pid); if (part) { if (what === 'mute') await actions.set({ key: HOT[part], value: false }); return; }
   const w = stuck.get(pid); if (!w) return; if (what === 'wait') { w.shown = false; w.later = Date.now() + AGAIN; return; } // still frozen in two minutes: asks again
   stuck.delete(pid);
@@ -210,7 +222,7 @@ async function gameBeat() {
 }
 
 // ---------------------------------------------------------------- UI actions
-const SET = { lang: (v) => (v === 'en' ? 'en' : 'pt'), autoStart: Boolean, autoUpdate: Boolean, auto: Boolean, game: Boolean, closeOn: Boolean, strong: Boolean, deep: Boolean, tidy: Boolean, hang: Boolean, usage: Boolean, hot: Boolean, hotCpu: Boolean, hotGpu: Boolean, hotMem: Boolean, flash: Boolean, autoAt: (v) => ([75, 85, 90].includes(+v) ? +v : 85) };
+const SET = { lang: (v) => (v === 'en' ? 'en' : 'pt'), autoStart: Boolean, autoUpdate: Boolean, auto: Boolean, game: Boolean, closeOn: Boolean, strong: Boolean, deep: Boolean, tidy: Boolean, hang: Boolean, usage: Boolean, hot: Boolean, hotCpu: Boolean, hotGpu: Boolean, hotMem: Boolean, disk: Boolean, flash: Boolean, autoAt: (v) => ([75, 85, 90].includes(+v) ? +v : 85) };
 const fail = (pt, en) => Object.assign(new Error(L(pt, en)), { kind: 'user' });
 const actions = {
   newsSeen: () => { data.config.news = ''; save(); },
@@ -222,9 +234,9 @@ const actions = {
   closeApp: async ({ path: p, name }) => { if (typeof p !== 'string' || !path.isAbsolute(p) || mem.SYSTEM.test(p) || isNever(p) || (TEST && !/\\(cobaias\\[^\\]+|cobaia|outra[^\\]*)\.exe$/i.test(p))) return []; const h = [...stuck.values()].find((w) => mem.idOf(w.path) === mem.idOf(p)); if (h) { alert7.hide(h.pid); h.shown = false; h.later = 0; await hangBeat(); return [name]; } // frozen: it cannot answer a polite request, so the card asks what to do
     const r = await quick.call('askClose', { list: [{ path: p, name: String(name || '') }], spare: [] }); setTimeout(() => refreshTop().then(push), 2000); return r; },
   usage: ({ pc, kind, at } = {}) => {
-    if (!use) return null; watching = Date.now() + 25000; if (!useNow || Date.now() - useNow.at > 9000) healthBeat();
+    if (!use) return null; watching = Date.now() + 25000; if (!useNow || Date.now() - useNow.at > 9000) healthBeat(); diskBeat(TEST ? 0 : 5 * 60e3);
     const id = Object.hasOwn(use.pcs, String(pc)) ? String(pc) : use.me;
-    return { ...uso.period(use, id, String(kind), String(at || '')), me: use.me, ask: use.loose ? uso.olds(use) : [], live: useNow, copy, pcs: Object.entries(use.pcs).filter(([k, p]) => k === use.me || Object.keys(p.days).length).map(([k, p]) => ({ id: k, name: p.name })) };
+    return { ...uso.period(use, id, String(kind), String(at || '')), me: use.me, ask: use.loose ? uso.olds(use) : [], live: useNow, disks: disksNow, copy, pcs: Object.entries(use.pcs).filter(([k, p]) => k === use.me || Object.keys(p.days).length).map(([k, p]) => ({ id: k, name: p.name })) };
   },
   usageMine: async ({ pc } = {}) => { if (!use || !use.loose) return false; uso.adopt(use, String(pc || '')); keepPast(); syncUse(); return true; },
   usageClear: async ({ pc } = {}) => { if (!use || !uso.clear(use, String(pc))) return false; if (String(pc) === use.me) { for (const id of Object.keys(past.apps)) if (pics) pics.drop(id); history.wipe(past); waiting.clear(); } keepPast(); await push(); syncUse(); return true; },
@@ -441,5 +453,5 @@ app.whenReady().then(async () => {
   setInterval(hangBeat, TEST ? 700 : 4000); // with the option off, returns at once
   if (!TEST) setInterval(gameBeat, 5000); // with game mode off, returns at once
   if (!TEST) { setTimeout(loadNews, 3000); setTimeout(() => checkUpdate().catch(() => {}), 15000); setInterval(() => checkUpdate().catch(() => {}), 6 * 3600 * 1000); setInterval(autoUpdate, 60000); }
-  if (TEST && !FREE_TEST) require('./selftest')({ hotCheck, strongTest: (only) => { strongOnly = only; return strongBeat(); }, hangTest: (only) => { hangOnly = only; }, alert7, past: () => past, use: () => use, syncUse, autoUpdate, gameTest: async (only) => { gameOnly = only; await gameBeat(); }, iconOf, app, win: () => win, actions, data: () => data, dir: process.env.WHISK_SHOT, quit: () => { quitting = true; app.quit(); } });
+  if (TEST && !FREE_TEST) require('./selftest')({ hotCheck, diskBeat, strongTest: (only) => { strongOnly = only; return strongBeat(); }, hangTest: (only) => { hangOnly = only; }, alert7, past: () => past, use: () => use, syncUse, autoUpdate, gameTest: async (only) => { gameOnly = only; await gameBeat(); }, iconOf, app, win: () => win, actions, data: () => data, dir: process.env.WHISK_SHOT, quit: () => { quitting = true; app.quit(); } });
 });

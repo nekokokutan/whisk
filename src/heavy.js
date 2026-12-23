@@ -17,6 +17,7 @@ const ops = {
   release: (a) => ram.release(a),
   check: (a) => ram.check(a),
   health: () => health.read(),
+  disks: () => require('./core/discos').read(),
   machine: () => health.machine(),
   hang: (a) => hang.look(a),
   hangEnd: (a) => hang.end(a),

@@ -29,13 +29,14 @@ test('keyboard: one bar of each chart in the Tab order, the current one, and the
 test('your files: each Show button says which file, and an empty tab keeps the bar out of its message', () => {
   const ui = load(), f = { path: 'C:\\Users\\Ana\\Videos\\filme.mp4', size: 6 << 20, at: Date.now(), m: 1 };
   ui('mine = __.r; picks.clear(); picks.add(__.f.path); fileTab = "big"', { r: { big: [f], old: [], same: [], left: [] }, f });
-  const full = ui('pages.files()'); A.match(full, /aria-label="Mostrar: filme\.mp4"/); A.match(full, /class="card pickbar "/);
+  const full = ui('pages.files()'); A.match(full, /aria-label="Abrir pasta: filme\.mp4"/); A.match(full, /class="card pickbar "/);
   const empty = ui('fileTab = "old"; pages.files()'); A.match(empty, /class="card pickbar flat"/); A.match(empty, /Nada por aqui/);
 });
-test('copies: the folder that tells them apart shows and is cut last, the start is cut in the middle, and the user folders have their Windows names', () => {
+test('copies: the drive and the whole way to the folder show, the folder stands out, and the user folders have their Windows names', () => {
   const ui = load(), g = ['C:\\Users\\Ana\\Pictures\\Viagem\\2023\\Praia\\foto.jpg', 'C:\\Users\\Ana\\Desktop\\Imprimir\\foto.jpg', 'D:\\Fotos\\foto.jpg'].map((p) => ({ path: p, size: 2 << 20, at: Date.now(), m: 1 }));
   const html = ui('mine = __.r; picks.clear(); fileTab = "same"; pages.files()', { r: { big: [], old: [], same: [g], left: [] } });
-  A.match(html, /Imagens › … › 2023 › <\/span><span class="b">Praia</); A.match(html, /Área de Trabalho › <\/span><span class="b">Imprimir</); A.match(html, /D: › <\/span><span class="b">Fotos</);
+  A.match(html, /C:<\/b>Imagens › Viagem › 2023 › <b>Praia</); A.match(html, /C:<\/b>Área de Trabalho › <b>Imprimir</); A.match(html, /D:<\/b><b>Fotos</);
+  A.match(ui('mine = __.r; fileTab = "big"; pages.files()', { r: { big: [{ path: 'D:\\solto.zip', size: 2 << 20, at: 1, m: 1 }], old: [], same: [], left: [] } }), /D:<\/b><b>fora de pastas</);
 });
 test('after moving to the bin, no box stays ticked on screen when nothing is picked', () => {
   const ui = load(), boxes = [{ dataset: { pick: 'a' }, checked: true }, { dataset: { pick: 'b' }, checked: false }];

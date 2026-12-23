@@ -1,7 +1,7 @@
 {
   "name": "whisk",
   "productName": "Whisk",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "beta": true,
   "description": "Libera memória e limpa arquivos temporários, sem truques.",
   "author": "nekokokutan",

@@ -18,7 +18,7 @@ module.exports = function notice({ icon, log, answer }) {
       clearTimeout(bye); now = info; if (win && !win.isDestroyed()) win.destroy();
       const w = win = new BrowserWindow({ ...spot(), show: false, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false, focusable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, icon, title: 'Whisk',
         webPreferences: { preload: path.join(__dirname, 'ui', 'aviso-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false } });
-      if (info.hot) w.setContentProtection(true); // stays out of recordings and live streams
+      if (info.hot || info.disk) w.setContentProtection(true); // stays out of recordings and live streams
       w.setAlwaysOnTop(true, 'screen-saver'); w.setIgnoreMouseEvents(true, { forward: true });
       w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', (e) => e.preventDefault());
       await w.loadFile(path.join(__dirname, 'ui', 'aviso.html')); if (w.isDestroyed()) return;

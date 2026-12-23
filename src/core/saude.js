@@ -41,6 +41,8 @@ function ssd() {
         const c = o.readInt16LE(26), limit = o.readInt16LE(10); if (c > 0 && c < 130 && (!temp || c > temp.c)) temp = { c, limit: limit > 40 && limit < 130 ? limit : 70 };
       } finally { disks.close(h); }
     }
+    // SATA drives answer in another way
+    for (const d of require('./discos').read({ ssd: true })) if (d.temp > 0 && (d.kind !== 'nvme' || !temp) && (!temp || d.temp > temp.c)) temp = { c: d.temp, limit: 70, common: true };
   } catch { /* no temperature on this PC */ }
   return temp;
 }
