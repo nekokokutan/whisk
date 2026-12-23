@@ -22,14 +22,13 @@
 
 <br>
 
-<p align="center"><img src="media/whisk-free-130.gif" alt="Free memory, then see what stays free a minute later" width="100%"></p>
-<p align="center"><img src="media/whisk-summary-130.gif" alt="Summary: how much was freed by week, month and year, and from which program" width="100%"></p>
-<p align="center"><img src="media/whisk-cleanup-120.gif" alt="Clear temp files: it asks first, then cleans" width="100%"></p>
-
-<p align="center"><img src="media/highlights-120.png" alt="Free memory with one click, clear old temp files, see what uses the most memory, close programs along with it, free up by itself, free." width="100%"></p>
-
-<p align="center"><img src="media/whisk-hang-130.gif" alt="A program stopped responding: wait, close it or open it again" width="100%"></p>
-<p align="center"><img src="media/whisk-control-130.gif" alt="Lock a program so Whisk never touches it, and turn on aggressive mode only if you want" width="100%"></p>
+<p align="center"><img src="media/whisk-free-140.gif" alt="Free memory, then see what stays free a minute later" width="100%"></p>
+<p align="center"><img src="media/whisk-cleanup-140.gif" alt="Clean the disk: turn on aggressive mode, see the list, then clean" width="100%"></p>
+<p align="center"><img src="media/whisk-files-140.gif" alt="Your files: pick big files or copies and send them to the Recycle Bin" width="100%"></p>
+<p align="center"><img src="media/whisk-health-140.gif" alt="PC health: use and temperatures now, and the history by day, week and year" width="100%"></p>
+<p align="center"><img src="media/whisk-summary-140.gif" alt="Summary: how much was freed by week, month and year, and from which program" width="100%"></p>
+<p align="center"><img src="media/whisk-hang-140.gif" alt="A program stopped responding: wait, close it or open it again" width="100%"></p>
+<p align="center"><img src="media/whisk-control-140.gif" alt="Lock a program so Whisk never touches it, and turn on aggressive mode only if you want" width="100%"></p>
 
 <p align="center"><sub>Recorded with the app's real interface and sample data, a bit sped up, with the 1-minute wait cut short. How much it frees depends on your PC.</sub></p>
 
