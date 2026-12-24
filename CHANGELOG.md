@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 (beta) - 2026-12-24
+
+- Weekly reminder for people without a 7ZONE account: a small card with one line per week. "Not now" closes it, and people with an account never see it.
+
 ## 1.5.1 (beta) - 2026-12-23
 
 - Processor temperature: turn on the reader in PC health by clicking Turn on. It is optional and off by default.

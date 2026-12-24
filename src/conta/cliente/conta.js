@@ -174,6 +174,17 @@ function createClient({ app, url, koffi, box = dpapi(koffi), dir = REAL, pc = os
 
   // The account is optional: the window shows by itself once per PC. Closing it, going on without an account or signing out all mean "not now".
   const asked = path.join(dir, 'sem-login'), skip = () => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(asked, ''); }, offer = () => !off && status().state === 'out' && !fs.existsSync(asked);
+  // Weekly reminder (lembrete.js), one for the whole PC, whatever the app. Never for who has or already had an account here ("visto-" files).
+  // Returns which line to show and marks this week as done, or null. The first one comes a week after the person said "not now".
+  const WEEK = 7 * 864e5, noted = path.join(dir, 'lembrete.json');
+  function remind() {
+    try {
+      if (off || status().state !== 'out' || fs.readdirSync(dir).some((f) => f.startsWith('visto-'))) return null;
+      let last = { at: 0, n: -1 }; try { const j = JSON.parse(fs.readFileSync(noted, 'utf8')); if (Number.isFinite(j.at) && Number.isInteger(j.n)) last = j; } catch { /* first one */ }
+      const t = Date.now(), from = Math.max(last.at, fs.statSync(asked).mtimeMs); if (t - from < WEEK && from - t < WEEK) return null; // a clock that was wrong for a while does not silence it forever
+      const n = (last.n + 1) % 40, tmp = `${noted}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify({ at: t, n })); fs.renameSync(tmp, noted); return { n };
+    } catch { return null; }
+  }
 
   // Loose parts, encrypted like the settings. The name of each one is scrambled with the key.
   // Each app that keeps parts has its own letter and its own keys, and only sees its own: t = Tikko's times, w = Whisk's history.
@@ -215,6 +226,6 @@ function createClient({ app, url, koffi, box = dpapi(koffi), dir = REAL, pc = os
     if (keep === 'there' || (!older && !careful && ((!changedHere && k) || (fresh && !k)))) return { action: 'pulled', data: JSON.parse(theirs), at: r.at, first: !k, applied: (now, bare) => note(a, r.rev, mark(a, now ? stable(now) : theirs), bare) };
     return { action: 'conflict', data: JSON.parse(theirs), at: r.at, first: !k };
   }
-  return { app, status, refresh, next, sendCode, feedback, verify, kept, open, reset, renewRecovery, signOut, signOutAll, deleteAccount, devices, setName, setPic, syncName, watch, welcome, offer, skip, docs, docsOf, sync, removeCopy: () => api('DELETE', '/api/v1/vault/' + app), pendingRecovery: () => (pending ? pending.recovery : ''), store: S };
+  return { app, status, refresh, next, sendCode, feedback, verify, kept, open, reset, renewRecovery, signOut, signOutAll, deleteAccount, devices, setName, setPic, syncName, watch, welcome, offer, remind, skip, docs, docsOf, sync, removeCopy: () => api('DELETE', '/api/v1/vault/' + app), pendingRecovery: () => (pending ? pending.recovery : ''), store: S };
 }
 module.exports = { createClient, store, testing, stable, dpapi, newRecovery, readRecovery, wrapKey, unwrapKey, cleanName, FORMAT };
